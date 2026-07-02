@@ -49,6 +49,49 @@
     });
   }
 
+  let lastX = null;
+  let lastY = null;
+  let lastTrail = 0;
+  const TRAIL_STEP = 1;
+  const TRAIL_MAX = 24;
+
+  const spawnDot = (x, y) => {
+    const dot = document.createElement('div');
+    dot.className = 'cursor-trail';
+    dot.style.left = x + 'px';
+    dot.style.top = y + 'px';
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 650);
+  };
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const now = performance.now();
+    if (now - lastTrail < 8) return;
+    lastTrail = now;
+    const x = e.clientX;
+    const y = e.clientY;
+    if (lastX === null) {
+      spawnDot(x, y);
+    } else {
+      const dx = x - lastX;
+      const dy = y - lastY;
+      const dist = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.min(TRAIL_MAX, Math.round(dist / TRAIL_STEP)));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        spawnDot(lastX + dx * t, lastY + dy * t);
+      }
+    }
+    lastX = x;
+    lastY = y;
+  });
+
+  window.addEventListener('pointerleave', () => {
+    lastX = null;
+    lastY = null;
+  });
+
   const coinBtn = document.querySelector('.coin-btn');
   const coin = coinBtn && coinBtn.querySelector('.coin');
   if (coinBtn && coin) {
