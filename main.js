@@ -48,4 +48,19 @@
       try { localStorage.setItem('theme', next); } catch (e) {}
     });
   }
+
+  const coinBtn = document.querySelector('.coin-btn');
+  const coin = coinBtn && coinBtn.querySelector('.coin');
+  if (coinBtn && coin) {
+    let totalRotation = 0;
+    coinBtn.addEventListener('click', () => {
+      const spins = 4 + Math.floor(Math.random() * 3);
+      const resultAngle = Math.random() < 0.5 ? 0 : 180;
+      const currentMod = ((totalRotation % 360) + 360) % 360;
+      let add = spins * 360 + (resultAngle - currentMod);
+      if (add < 360) add += 360;
+      totalRotation += add;
+      coin.style.transform = `rotateY(${totalRotation}deg)`;
+    });
+  }
 })();
