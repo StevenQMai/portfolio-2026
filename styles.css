@@ -1,9 +1,23 @@
-:root {
+:root,
+[data-theme="light"] {
+  --bg: #fdf8eb;
+  --fg: #d84d1e;
+  --muted: rgba(216, 77, 30, 0.55);
+  --link: #d84d1e;
+  --hover: #a8340d;
+  --grain-opacity: 0.3;
+  --grain-blend: multiply;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+[data-theme="dark"] {
   --bg: #222222;
   --fg: #ededed;
   --muted: #8a8a8a;
   --link: #ededed;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --hover: #ffffff;
+  --grain-opacity: 0.18;
+  --grain-blend: overlay;
 }
 
 * {
@@ -27,11 +41,27 @@ body {
   display: flex;
   justify-content: center;
   padding: 22vh 24px 10vh;
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  background-size: 200px 200px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
 }
 
 main {
   width: 100%;
   max-width: 560px;
+  position: relative;
+  z-index: 2;
 }
 
 .mark {
@@ -61,7 +91,7 @@ main {
 
 .char:hover {
   transform: translateY(-6px);
-  color: #ffffff;
+  color: var(--hover);
   transition-duration: 0.15s;
   transition-delay: 0ms;
 }
@@ -132,6 +162,41 @@ h1 {
 a:hover {
   opacity: 0.7;
 }
+
+.theme-toggle {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  cursor: pointer;
+  border-radius: 999px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.theme-toggle:hover {
+  opacity: 0.7;
+  transform: rotate(12deg);
+}
+
+.theme-toggle:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.theme-toggle .icon-sun { display: none; }
+.theme-toggle .icon-moon { display: block; }
+
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 
 @media (max-width: 480px) {
   body {
