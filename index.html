@@ -70,15 +70,24 @@
       </section>
 
       <nav class="panel links" data-label="nav" aria-label="Primary">
-        <a href="/resume">[ resume ]</a>
+        <a href="/resume" data-cmd="resume">[ resume ]</a>
         <a href="/experience">[ experience ]</a>
         <a href="/education">[ education ]</a>
-        <a href="/contact">[ contact ]</a>
+        <a href="/contact" data-cmd="contact">[ contact ]</a>
         <a href="/pics">[ pics ]</a>
         <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer">[ github ]</a>
       </nav>
 
-      <div class="prompt" aria-hidden="true">&gt; <span class="cursor">█</span></div>
+      <div class="terminal" id="terminal">
+        <div class="terminal-out" id="terminal-out"></div>
+        <div class="terminal-in" id="terminal-in">
+          <span class="prompt-arrow" aria-hidden="true">&gt;</span>
+          <span class="input-shell">
+            <span class="input-mirror" aria-hidden="true"></span><span class="cursor" aria-hidden="true">█</span>
+            <input class="terminal-input" id="terminal-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Terminal input" />
+          </span>
+        </div>
+      </div>
     </main>
   </div>
 </body>

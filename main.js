@@ -106,4 +106,211 @@
       coin.style.transform = `rotateY(${totalRotation}deg)`;
     });
   }
+
+  const RESUME_URL = 'resume.pdf';
+  const CONTACTS = [
+    { label: 'linkedin', url: 'https://www.linkedin.com/in/stevenqmai/' },
+    { label: 'instagram', url: 'https://www.instagram.com/stevenqmai/' },
+    { label: 'email', url: 'mailto:stevenmai77777@gmail.com' },
+  ];
+
+  const termRoot = document.getElementById('terminal');
+  const termOut = document.getElementById('terminal-out');
+  const termIn = document.getElementById('terminal-in');
+  const termInput = document.getElementById('terminal-input');
+  const termMirror = termIn && termIn.querySelector('.input-mirror');
+
+  if (termRoot && termOut && termInput && termMirror) {
+    let mode = 'idle';
+    let contactIndex = 0;
+    let contactMenuEl = null;
+
+    const syncMirror = () => { termMirror.textContent = termInput.value; };
+
+    const focusInput = () => {
+      try { termInput.focus({ preventScroll: true }); } catch (_) { termInput.focus(); }
+    };
+
+    const line = (text, cls) => {
+      const el = document.createElement('div');
+      el.className = 'term-line' + (cls ? ' ' + cls : '');
+      el.textContent = text;
+      termOut.appendChild(el);
+      return el;
+    };
+
+    const echo = (value) => {
+      const el = document.createElement('div');
+      el.className = 'term-line term-echo';
+      const arrow = document.createElement('span');
+      arrow.className = 'term-arrow';
+      arrow.textContent = '>';
+      el.appendChild(arrow);
+      el.appendChild(document.createTextNode(value));
+      termOut.appendChild(el);
+    };
+
+    const renderContactMenu = () => {
+      contactMenuEl = document.createElement('div');
+      contactMenuEl.className = 'contact-menu';
+      CONTACTS.forEach((c, i) => {
+        const item = document.createElement('div');
+        item.className = 'contact-item' + (i === contactIndex ? ' active' : '');
+        const ind = document.createElement('span');
+        ind.className = 'ind';
+        ind.textContent = i === contactIndex ? '>' : ' ';
+        const label = document.createElement('span');
+        label.textContent = c.label;
+        item.appendChild(ind);
+        item.appendChild(label);
+        item.addEventListener('mouseenter', () => {
+          if (mode !== 'contact-select') return;
+          contactIndex = i;
+          refreshContactMenu();
+        });
+        item.addEventListener('click', () => {
+          if (mode !== 'contact-select') return;
+          contactIndex = i;
+          selectContact();
+        });
+        contactMenuEl.appendChild(item);
+      });
+      const hint = document.createElement('div');
+      hint.className = 'term-hint';
+      hint.textContent = '↑↓ navigate · enter select · esc cancel';
+      contactMenuEl.appendChild(hint);
+      termOut.appendChild(contactMenuEl);
+    };
+
+    const refreshContactMenu = () => {
+      if (!contactMenuEl) return;
+      const items = contactMenuEl.querySelectorAll('.contact-item');
+      items.forEach((item, i) => {
+        const active = i === contactIndex;
+        item.classList.toggle('active', active);
+        const ind = item.querySelector('.ind');
+        if (ind) ind.textContent = active ? '>' : ' ';
+      });
+    };
+
+    const closeContactMenu = () => {
+      if (contactMenuEl) {
+        const hint = contactMenuEl.querySelector('.term-hint');
+        if (hint) hint.remove();
+      }
+      contactMenuEl = null;
+    };
+
+    const selectContact = () => {
+      const c = CONTACTS[contactIndex];
+      window.open(c.url, '_blank', 'noopener,noreferrer');
+      line('opened ' + c.label, 'term-info');
+      closeContactMenu();
+      mode = 'idle';
+    };
+
+    const triggerResumeDownload = () => {
+      const a = document.createElement('a');
+      a.href = RESUME_URL;
+      a.download = 'steven-mai-resume.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    const runCommand = (raw) => {
+      const cmd = raw.trim().toLowerCase();
+      echo(raw);
+      if (cmd === '') return;
+      if (cmd === 'resume') {
+        window.open(RESUME_URL, '_blank', 'noopener,noreferrer');
+        line('download resume? [y/n]', 'term-prompt');
+        mode = 'confirm-resume';
+      } else if (cmd === 'contact') {
+        contactIndex = 0;
+        renderContactMenu();
+        mode = 'contact-select';
+      } else if (cmd === 'clear') {
+        termOut.innerHTML = '';
+        contactMenuEl = null;
+        mode = 'idle';
+      } else {
+        line('command not found: ' + cmd, 'term-error');
+        mode = 'idle';
+      }
+    };
+
+    const handleResumeConfirm = (raw) => {
+      const v = raw.trim().toLowerCase();
+      echo(raw);
+      if (v === 'y' || v === 'yes') {
+        triggerResumeDownload();
+        line('downloaded resume.pdf', 'term-info');
+      } else {
+        line('cancelled', 'term-info');
+      }
+      mode = 'idle';
+    };
+
+    termInput.addEventListener('input', syncMirror);
+
+    termInput.addEventListener('keydown', (e) => {
+      if (mode === 'contact-select') {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          contactIndex = (contactIndex + 1) % CONTACTS.length;
+          refreshContactMenu();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          contactIndex = (contactIndex - 1 + CONTACTS.length) % CONTACTS.length;
+          refreshContactMenu();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          selectContact();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          line('cancelled', 'term-info');
+          closeContactMenu();
+          mode = 'idle';
+        } else if (e.key.length === 1) {
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const val = termInput.value;
+        termInput.value = '';
+        syncMirror();
+        if (mode === 'confirm-resume') {
+          handleResumeConfirm(val);
+        } else {
+          runCommand(val);
+        }
+      }
+    });
+
+    termRoot.addEventListener('click', () => focusInput());
+
+    const setInputValue = (cmd) => {
+      if (mode !== 'idle') {
+        closeContactMenu();
+        mode = 'idle';
+      }
+      termInput.value = cmd;
+      syncMirror();
+      focusInput();
+      const len = termInput.value.length;
+      try { termInput.setSelectionRange(len, len); } catch (_) {}
+    };
+
+    document.querySelectorAll('.links a[data-cmd]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        setInputValue(a.dataset.cmd);
+      });
+    });
+
+    focusInput();
+  }
 })();
