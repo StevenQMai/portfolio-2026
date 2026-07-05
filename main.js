@@ -334,22 +334,21 @@
 
     termRoot.addEventListener('click', () => focusInput());
 
-    const setInputValue = (cmd) => {
+    const executeCmd = (cmd) => {
       if (mode !== 'idle') {
         closeContactMenu();
         mode = 'idle';
       }
-      termInput.value = cmd;
+      termInput.value = '';
       syncMirror();
+      runCommand(cmd);
       focusInput();
-      const len = termInput.value.length;
-      try { termInput.setSelectionRange(len, len); } catch (_) {}
     };
 
     document.querySelectorAll('.links a[data-cmd]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        setInputValue(a.dataset.cmd);
+        executeCmd(a.dataset.cmd);
       });
     });
 
