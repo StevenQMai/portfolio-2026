@@ -30,6 +30,31 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+.topbar,
+.crumb,
+.panel,
+.panel::before,
+.mark,
+.bio,
+.bio a,
+.links a,
+.terminal,
+.term-line,
+.term-arrow,
+.term-hint,
+.prompt-arrow,
+.cursor,
+.contact-item,
+.contact-item .ind,
+.tagline,
+h1,
+svg,
+.icon {
+  transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease, fill 0.45s ease, stroke 0.45s ease;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -64,6 +89,7 @@ body::before {
   background-size: 200px 200px;
   opacity: var(--grain-opacity);
   mix-blend-mode: var(--grain-blend);
+  transition: opacity 0.45s ease;
 }
 
 .frame {
@@ -89,6 +115,12 @@ body::before {
 
 .crumb {
   font-weight: 400;
+}
+
+.topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ── panel ─────────────────────────────────────────────── */
@@ -287,6 +319,15 @@ a:hover {
   padding: 1px 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.term-copyable {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.term-copyable:hover {
+  opacity: 0.7;
 }
 
 .term-echo .term-arrow {

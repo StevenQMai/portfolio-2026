@@ -39,13 +39,16 @@
 
   targets.forEach(wrap);
 
+  const getTheme = () => document.documentElement.getAttribute('data-theme') || 'light';
+  const setTheme = (next) => {
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) {}
+  };
+
   const toggle = document.getElementById('theme-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = current === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
-      try { localStorage.setItem('theme', next); } catch (e) {}
+      setTheme(getTheme() === 'light' ? 'dark' : 'light');
     });
   }
 
@@ -133,10 +136,37 @@
       try { termInput.focus({ preventScroll: true }); } catch (_) { termInput.focus(); }
     };
 
+    const copyToClipboard = (text) => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text);
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+      return Promise.resolve();
+    };
+
     const line = (text, cls) => {
       const el = document.createElement('div');
-      el.className = 'term-line' + (cls ? ' ' + cls : '');
+      el.className = 'term-line term-copyable' + (cls ? ' ' + cls : '');
       el.textContent = text;
+      el.title = 'click to copy';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const value = el.textContent;
+        copyToClipboard(value).then(() => {
+          const note = document.createElement('div');
+          note.className = 'term-line term-info term-copied';
+          note.textContent = 'copied to clipboard';
+          termOut.appendChild(note);
+        });
+      });
       termOut.appendChild(el);
       return el;
     };
@@ -241,6 +271,27 @@
       return null;
     };
 
+    const HELP_LINES = [
+      ['available commands:', 'term-info'],
+      ['  resume              — open resume + prompt to download', 'term-info'],
+      ['  contact             — show contact methods', 'term-info'],
+      ['  github              — open github profile', 'term-info'],
+      ['  theme / toggle      — toggle light / dark', 'term-info'],
+      ['  light / dark        — set theme directly', 'term-info'],
+      ['  help                — show this menu', 'term-info'],
+      ['  clear               — clear the terminal', 'term-info'],
+      ['shortcuts (skip the contact menu):', 'term-info'],
+      ['  linkedin, instagram, email, phone', 'term-info'],
+      ['tips:', 'term-info'],
+      ['  · click any terminal output to copy it to your clipboard', 'term-info'],
+      ['  · click the nav buttons to run their command instantly', 'term-info'],
+      ['  · click the coin to flip it', 'term-info'],
+    ];
+
+    const runHelp = () => {
+      HELP_LINES.forEach(([text, cls]) => line(text, cls));
+    };
+
     const triggerResumeDownload = () => {
       const a = document.createElement('a');
       a.href = RESUME_URL;
@@ -269,6 +320,18 @@
       } else if (cmd === 'clear') {
         termOut.innerHTML = '';
         contactMenuEl = null;
+        mode = 'idle';
+      } else if (cmd === 'help') {
+        runHelp();
+        mode = 'idle';
+      } else if (cmd === 'dark' || cmd === 'light') {
+        setTheme(cmd);
+        line(cmd + ' mode', 'term-info');
+        mode = 'idle';
+      } else if (cmd === 'theme' || cmd === 'toggle') {
+        const next = getTheme() === 'light' ? 'dark' : 'light';
+        setTheme(next);
+        line(next + ' mode', 'term-info');
         mode = 'idle';
       } else {
         const shortcut = findContactShortcut(cmd);
@@ -351,6 +414,11 @@
         executeCmd(a.dataset.cmd);
       });
     });
+
+    const helpBtn = document.getElementById('help-toggle');
+    if (helpBtn) {
+      helpBtn.addEventListener('click', () => executeCmd('help'));
+    }
 
     focusInput();
   }
