@@ -110,9 +110,10 @@
   const RESUME_URL = 'resume.pdf';
   const GITHUB_URL = 'https://github.com/StevenQMai';
   const CONTACTS = [
-    { label: 'linkedin', url: 'https://www.linkedin.com/in/stevenqmai/' },
-    { label: 'instagram', url: 'https://www.instagram.com/stevenqmai/' },
-    { label: 'email', url: 'mailto:stevenmai77777@gmail.com' },
+    { label: 'linkedin', url: 'https://www.linkedin.com/in/steven-mai7/' },
+    { label: 'instagram', url: 'https://www.instagram.com/realstvn/' },
+    { label: 'email', display: 'stevenmai77777@gmail.com' },
+    { label: 'phone', display: '470-357-8505' },
   ];
 
   const termRoot = document.getElementById('terminal');
@@ -202,12 +203,42 @@
       contactMenuEl = null;
     };
 
+    const runContact = (c) => {
+      if (c.display) {
+        line(c.display, 'term-info');
+      } else {
+        window.open(c.url, '_blank', 'noopener,noreferrer');
+        line('opened ' + c.label, 'term-info');
+      }
+    };
+
     const selectContact = () => {
-      const c = CONTACTS[contactIndex];
-      window.open(c.url, '_blank', 'noopener,noreferrer');
-      line('opened ' + c.label, 'term-info');
+      runContact(CONTACTS[contactIndex]);
       closeContactMenu();
       mode = 'idle';
+    };
+
+    const normalizePhone = (s) => s.replace(/[^0-9]/g, '');
+    const phoneDigits = CONTACTS
+      .filter((c) => c.label === 'phone' && c.display)
+      .map((c) => normalizePhone(c.display));
+
+    const CONTACT_ALIASES = {
+      'phone number': 'phone',
+      'phone#': 'phone',
+      'number': 'phone',
+    };
+
+    const findContactShortcut = (cmd) => {
+      const alias = CONTACT_ALIASES[cmd];
+      const label = alias || cmd;
+      const direct = CONTACTS.find((c) => c.label === label);
+      if (direct) return direct;
+      const digits = normalizePhone(cmd);
+      if (digits.length >= 7 && phoneDigits.includes(digits)) {
+        return CONTACTS.find((c) => c.label === 'phone');
+      }
+      return null;
     };
 
     const triggerResumeDownload = () => {
@@ -240,8 +271,14 @@
         contactMenuEl = null;
         mode = 'idle';
       } else {
-        line('command not found: ' + cmd, 'term-error');
-        mode = 'idle';
+        const shortcut = findContactShortcut(cmd);
+        if (shortcut) {
+          runContact(shortcut);
+          mode = 'idle';
+        } else {
+          line('command not found: ' + cmd, 'term-error');
+          mode = 'idle';
+        }
       }
     };
 
