@@ -108,6 +108,7 @@
   }
 
   const RESUME_URL = 'resume.pdf';
+  const GITHUB_URL = 'https://github.com/StevenQMai';
   const CONTACTS = [
     { label: 'linkedin', url: 'https://www.linkedin.com/in/stevenqmai/' },
     { label: 'instagram', url: 'https://www.instagram.com/stevenqmai/' },
@@ -230,6 +231,10 @@
         contactIndex = 0;
         renderContactMenu();
         mode = 'contact-select';
+      } else if (cmd === 'github') {
+        window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
+        line('opened github', 'term-info');
+        mode = 'idle';
       } else if (cmd === 'clear') {
         termOut.innerHTML = '';
         contactMenuEl = null;
