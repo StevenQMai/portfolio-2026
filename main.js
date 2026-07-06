@@ -338,6 +338,7 @@
     const renderContactMenu = () => {
       contactMenuEl = document.createElement('div');
       contactMenuEl.className = 'contact-menu';
+      const myMenu = contactMenuEl;
       CONTACTS.forEach((c, i) => {
         const item = document.createElement('div');
         item.className = 'contact-item' + (i === contactIndex ? ' active' : '');
@@ -349,16 +350,18 @@
         item.appendChild(ind);
         item.appendChild(label);
         item.addEventListener('mouseenter', () => {
-          if (mode !== 'contact-select') return;
+          if (contactMenuEl !== myMenu) return;
           contactIndex = i;
           refreshContactMenu();
         });
         item.addEventListener('click', () => {
-          if (mode !== 'contact-select') return;
-          contactIndex = i;
-          selectContact();
+          if (contactMenuEl === myMenu) {
+            contactIndex = i;
+            refreshContactMenu();
+          }
+          runContact(c);
         });
-        contactMenuEl.appendChild(item);
+        myMenu.appendChild(item);
       });
       const hint = document.createElement('div');
       hint.className = 'term-hint';
@@ -393,12 +396,6 @@
         window.open(c.url, '_blank', 'noopener,noreferrer');
         line('opened ' + c.label, 'term-info');
       }
-    };
-
-    const selectContact = () => {
-      runContact(CONTACTS[contactIndex]);
-      closeContactMenu();
-      mode = 'idle';
     };
 
     const normalizePhone = (s) => s.replace(/[^0-9]/g, '');
@@ -529,14 +526,12 @@
           refreshContactMenu();
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          selectContact();
+          runContact(CONTACTS[contactIndex]);
         } else if (e.key === 'Escape') {
           e.preventDefault();
           line('cancelled', 'term-info');
           closeContactMenu();
           mode = 'idle';
-        } else if (e.key.length === 1) {
-          e.preventDefault();
         }
         return;
       }
@@ -554,6 +549,12 @@
     });
 
     termRoot.addEventListener('click', () => focusInput());
+
+    termInput.addEventListener('blur', () => {
+      setTimeout(focusInput, 0);
+    });
+
+    window.addEventListener('focus', focusInput);
 
     const executeCmd = (cmd) => {
       if (mode !== 'idle') {
