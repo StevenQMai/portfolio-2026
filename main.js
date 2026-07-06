@@ -119,6 +119,123 @@
     { label: 'phone', display: '470-357-8505' },
   ];
 
+  const PICS = [
+    { name: 'graduation.jpg', src: 'https://picsum.photos/seed/graduation/240/180' },
+    { name: 'coding_setup.png', src: 'https://picsum.photos/seed/coding/240/180' },
+    { name: 'favorite_view.jpg', src: 'https://picsum.photos/seed/view/240/180' },
+  ];
+
+  let dropPic = () => {};
+  let clearPics = () => {};
+  const physicsCanvas = document.getElementById('physics-canvas');
+
+  if (physicsCanvas && typeof Matter !== 'undefined') {
+    const { Engine, Render, Runner, Bodies, Body, Composite, Mouse, MouseConstraint, Events } = Matter;
+
+    const engine = Engine.create();
+    engine.gravity.y = 1;
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+
+    const render = Render.create({
+      canvas: physicsCanvas,
+      engine,
+      options: {
+        width: vw,
+        height: vh,
+        wireframes: false,
+        background: 'transparent',
+        pixelRatio: window.devicePixelRatio || 1,
+      },
+    });
+
+    const wallOpts = { isStatic: true, render: { visible: false } };
+    const TALL = 100000;
+    const ground = Bodies.rectangle(vw / 2, vh + 30, vw * 4, 60, wallOpts);
+    const leftWall = Bodies.rectangle(-30, vh / 2, 60, TALL, wallOpts);
+    const rightWall = Bodies.rectangle(vw + 30, vh / 2, 60, TALL, wallOpts);
+    Composite.add(engine.world, [ground, leftWall, rightWall]);
+
+    const mouse = Mouse.create(physicsCanvas);
+    const mouseConstraint = MouseConstraint.create(engine, {
+      mouse,
+      constraint: { stiffness: 0.15, render: { visible: false } },
+    });
+    Composite.add(engine.world, mouseConstraint);
+    render.mouse = mouse;
+
+    Render.run(render);
+    Runner.run(Runner.create(), engine);
+
+    window.addEventListener('resize', () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      render.canvas.width = vw;
+      render.canvas.height = vh;
+      render.options.width = vw;
+      render.options.height = vh;
+      Body.setPosition(ground, { x: vw / 2, y: vh + 30 });
+      Body.setPosition(rightWall, { x: vw + 30, y: vh / 2 });
+      Body.setPosition(leftWall, { x: -30, y: vh / 2 });
+    });
+
+    Events.on(engine, 'afterUpdate', () => {
+      const bodies = Composite.allBodies(engine.world);
+      for (const b of bodies) {
+        if (b.isStatic) continue;
+        const halfW = (b.bounds.max.x - b.bounds.min.x) / 2;
+        const halfH = (b.bounds.max.y - b.bounds.min.y) / 2;
+        let x = b.position.x;
+        let y = b.position.y;
+        let clamped = false;
+        if (x < halfW) { x = halfW; clamped = true; }
+        else if (x > vw - halfW) { x = vw - halfW; clamped = true; }
+        if (y > vh - halfH) { y = vh - halfH; clamped = true; }
+        if (clamped) {
+          Body.setPosition(b, { x, y });
+          Body.setVelocity(b, { x: b.velocity.x * -0.3, y: b.velocity.y * -0.3 });
+        }
+      }
+    });
+
+    const spawnPic = (src) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const x = w / 2 + Math.random() * Math.max(0, vw - w);
+        const y = -h / 2 - 20;
+        const body = Bodies.rectangle(x, y, w, h, {
+          restitution: 0.35,
+          friction: 0.4,
+          frictionAir: 0.015,
+          density: 0.002,
+          angle: (Math.random() - 0.5) * 0.6,
+          render: {
+            sprite: {
+              texture: src,
+              xScale: 1,
+              yScale: 1,
+            },
+          },
+        });
+        Composite.add(engine.world, body);
+      };
+      img.src = src;
+    };
+
+    dropPic = (src) => spawnPic(src);
+
+    clearPics = () => {
+      const bodies = Composite.allBodies(engine.world);
+      for (const b of bodies) {
+        if (!b.isStatic) Composite.remove(engine.world, b);
+      }
+    };
+  }
+
   const termRoot = document.getElementById('terminal');
   const termOut = document.getElementById('terminal-out');
   const termIn = document.getElementById('terminal-in');
@@ -180,6 +297,42 @@
       el.appendChild(arrow);
       el.appendChild(document.createTextNode(value));
       termOut.appendChild(el);
+    };
+
+    const renderPicsTree = () => {
+      const tree = document.createElement('div');
+      tree.className = 'term-tree';
+
+      const root = document.createElement('div');
+      root.className = 'term-line term-info';
+      root.textContent = '📁 pics/';
+      tree.appendChild(root);
+
+      PICS.forEach((p, i) => {
+        const isLast = i === PICS.length - 1;
+        const row = document.createElement('div');
+        row.className = 'term-line term-tree-row';
+
+        const branch = document.createElement('span');
+        branch.className = 'term-tree-branch';
+        branch.textContent = (isLast ? '└── ' : '├── ') + '📄 ';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'term-tree-file';
+        btn.textContent = p.name;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dropPic(p.src);
+          line('dropped ' + p.name, 'term-info');
+        });
+
+        row.appendChild(branch);
+        row.appendChild(btn);
+        tree.appendChild(row);
+      });
+
+      termOut.appendChild(tree);
     };
 
     const renderContactMenu = () => {
@@ -275,6 +428,7 @@
       ['available commands:', 'term-info'],
       ['  resume              — open resume + prompt to download', 'term-info'],
       ['  contact             — show contact methods', 'term-info'],
+      ['  pics                — list pics directory', 'term-info'],
       ['  github              — open github profile', 'term-info'],
       ['  theme / toggle      — toggle light / dark', 'term-info'],
       ['  light / dark        — set theme directly', 'term-info'],
@@ -317,9 +471,13 @@
         window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
         line('opened github', 'term-info');
         mode = 'idle';
+      } else if (cmd === 'pics') {
+        renderPicsTree();
+        mode = 'idle';
       } else if (cmd === 'clear') {
         termOut.innerHTML = '';
         contactMenuEl = null;
+        clearPics();
         mode = 'idle';
       } else if (cmd === 'help') {
         runHelp();
