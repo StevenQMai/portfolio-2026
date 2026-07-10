@@ -110,7 +110,7 @@
     });
   }
 
-  const RESUME_URL = 'resume.pdf';
+  const RESUME_URL = 'public/career/Steven_Mai_Resume.pdf';
   const GITHUB_URL = 'https://github.com/StevenQMai';
   const CONTACTS = [
     { label: 'linkedin', url: 'https://www.linkedin.com/in/steven-mai7/' },
@@ -120,9 +120,9 @@
   ];
 
   const PICS = [
-    { name: 'graduation.jpg', src: 'https://picsum.photos/seed/graduation/240/180' },
-    { name: 'coding_setup.png', src: 'https://picsum.photos/seed/coding/240/180' },
-    { name: 'favorite_view.jpg', src: 'https://picsum.photos/seed/view/240/180' },
+    { name: 'beanie.jpg', src: 'public/pics/beanie.jpg' },
+    { name: 'childhood.jpg', src: 'public/pics/childhood.jpg' },
+    { name: 'recording_booth.jpg', src: 'public/pics/recording_booth.jpg' },
   ];
 
   let dropPic = () => {};
@@ -199,12 +199,16 @@
       }
     });
 
+    const MAX_CARD_DIM = 260;
+
     const spawnPic = (src) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        const w = img.naturalWidth;
-        const h = img.naturalHeight;
+        const cap = Math.min(MAX_CARD_DIM, vw * 0.5, vh * 0.6);
+        const scale = Math.min(1, cap / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
         const x = w / 2 + Math.random() * Math.max(0, vw - w);
         const y = -h / 2 - 20;
         const body = Bodies.rectangle(x, y, w, h, {
@@ -216,8 +220,8 @@
           render: {
             sprite: {
               texture: src,
-              xScale: 1,
-              yScale: 1,
+              xScale: scale,
+              yScale: scale,
             },
           },
         });
