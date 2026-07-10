@@ -110,7 +110,7 @@
     });
   }
 
-  const RESUME_URL = 'public/career/Steven_Mai_Resume.pdf';
+  const RESUME_URL = 'assets/career/Steven_Mai_Resume.pdf';
   const GITHUB_URL = 'https://github.com/StevenQMai';
   const CONTACTS = [
     { label: 'linkedin', url: 'https://www.linkedin.com/in/steven-mai7/' },
@@ -120,9 +120,9 @@
   ];
 
   const PICS = [
-    { name: 'beanie.jpg', src: 'public/pics/beanie.jpg' },
-    { name: 'childhood.jpg', src: 'public/pics/childhood.jpg' },
-    { name: 'recording_booth.jpg', src: 'public/pics/recording_booth.jpg' },
+    { name: 'beanie.jpg', src: 'assets/pics/beanie.jpg' },
+    { name: 'childhood.jpg', src: 'assets/pics/childhood.jpg' },
+    { name: 'recording_booth.jpg', src: 'assets/pics/recording_booth.jpg' },
   ];
 
   let dropPic = () => {};
