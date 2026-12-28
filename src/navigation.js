@@ -6,7 +6,7 @@ const compact = matchMedia('(max-width: 46rem)')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const pages = [...document.querySelectorAll('main > section')]
 const links = [...nav.querySelectorAll('a')]
-let resting
+let travel
 
 function closeMore() {
   more.setAttribute('aria-expanded', 'false')
@@ -15,19 +15,32 @@ function closeMore() {
 function seatCat(walk = false) {
   const active = nav.querySelector('[aria-current]')
   cat.hidden = !active
-  if (!active) return
+  if (!active) {
+    travel?.cancel()
+    travel = null
+    cat.classList.remove('walking')
+    return
+  }
   const target = compact.matches && extras.contains(active) ? more : active
   const x = target.offsetLeft + target.offsetWidth / 2
-  const distance = x - parseFloat(getComputedStyle(cat).left)
-  const moving = walk && !reduced.matches && Math.abs(distance) > 3
-  const duration = moving ? Math.min(720, 240 + Math.abs(distance) * 1.25) : 0
-  clearTimeout(resting)
-  cat.style.setProperty('--duration', duration + 'ms')
+  if (travel && !reduced.matches && cat.style.left === x + 'px') return
+  const start = parseFloat(getComputedStyle(cat).left)
+  const distance = x - start
+  const moving = (walk || !!travel) && !reduced.matches && Math.abs(distance) > 1
+  travel?.cancel()
+  travel = null
   cat.style.left = x + 'px'
   cat.classList.toggle('walking', moving)
   if (moving) {
     cat.classList.toggle('left', distance < 0)
-    resting = setTimeout(() => cat.classList.remove('walking'), duration)
+    const duration = Math.min(1100, 280 + Math.abs(distance) * 1.65)
+    const motion = cat.animate([{ left: start + 'px' }, { left: x + 'px' }], { duration })
+    travel = motion
+    motion.onfinish = () => {
+      if (travel !== motion) return
+      travel = null
+      cat.classList.remove('walking')
+    }
   }
 }
 
@@ -67,6 +80,7 @@ export function initNavigation() {
   new ResizeObserver(() => seatCat()).observe(nav)
   document.fonts.ready.then(() => seatCat())
   compact.addEventListener('change', closeMore)
+  reduced.addEventListener('change', () => seatCat())
   more.addEventListener('click', () => {
     more.setAttribute('aria-expanded', more.getAttribute('aria-expanded') !== 'true')
   })

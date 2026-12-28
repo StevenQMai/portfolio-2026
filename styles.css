@@ -309,11 +309,10 @@ nav a:not(:first-of-type)::before, #extras a::before, #more::before {
   background: url('/assets/art/cat.png') 0 0 / 700% 100%;
   image-rendering: pixelated;
   transform: translateX(-50%);
-  transition: left var(--duration, 0s) linear;
   animation: nap 13s steps(1) infinite;
 }
 .cat.left { transform: translateX(-50%) scaleX(-1); }
-.cat.walking { animation: walk .42s steps(4) infinite; }
+.cat.walking { animation: walk .32s steps(4) infinite; }
 @keyframes walk { from { background-position-x: 50%; } to { background-position-x: 116.66667%; } }
 @keyframes nap {
   0%, 28%, 71%, 79%, 97% { background-position-x: 0; }

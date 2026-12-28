@@ -131,9 +131,23 @@ test('animation advances, cat walks to the current page and settles', async ({ p
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   const first = await page.locator('#weather').evaluate(el => el.toDataURL())
-  await page.locator('nav a[href="/projects"]').click()
-  await expect(page.locator('.cat')).toHaveClass(/walking/)
-  await expect(page.locator('.cat')).not.toHaveClass(/walking/)
+  for (const path of ['/terminal', '/']) {
+    const frames = await page.evaluate(async path => {
+      const cat = document.querySelector('.cat')
+      const link = document.querySelector('nav a[href="' + path + '"]')
+      link.click()
+      const destination = link.offsetLeft + link.offsetWidth / 2
+      const poses = new Set()
+      while (Math.abs(cat.offsetLeft - destination) > 1) {
+        poses.add(parseFloat(getComputedStyle(cat).backgroundPositionX))
+        await new Promise(requestAnimationFrame)
+      }
+      return [...poses]
+    }, path)
+    expect(frames.length).toBeGreaterThan(1)
+    expect(Math.min(...frames)).toBeGreaterThanOrEqual(50)
+    await expect(page.locator('.cat')).toHaveCSS('animation-name', 'nap')
+  }
   expect(await page.locator('#weather').evaluate(el => el.toDataURL())).not.toEqual(first)
 })
 
