@@ -1,0 +1,93 @@
+const nav = document.querySelector('nav')
+const cat = nav.querySelector('.cat')
+const more = document.querySelector('#more')
+const extras = document.querySelector('#extras')
+const compact = matchMedia('(max-width: 46rem)')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const pages = [...document.querySelectorAll('main > section')]
+const links = [...nav.querySelectorAll('a')]
+let resting
+
+function closeMore() {
+  more.setAttribute('aria-expanded', 'false')
+}
+
+function seatCat(walk = false) {
+  const active = nav.querySelector('[aria-current]')
+  cat.hidden = !active
+  if (!active) return
+  const target = compact.matches && extras.contains(active) ? more : active
+  const x = target.offsetLeft + target.offsetWidth / 2
+  const distance = x - parseFloat(getComputedStyle(cat).left)
+  const moving = walk && !reduced.matches && Math.abs(distance) > 3
+  const duration = moving ? Math.min(720, 240 + Math.abs(distance) * 1.25) : 0
+  clearTimeout(resting)
+  cat.style.setProperty('--duration', duration + 'ms')
+  cat.style.left = x + 'px'
+  cat.classList.toggle('walking', moving)
+  if (moving) {
+    cat.classList.toggle('left', distance < 0)
+    resting = setTimeout(() => cat.classList.remove('walking'), duration)
+  }
+}
+
+export function showPage(push = false, initial = false) {
+  const path = location.pathname.replace(/\/(index\.html)?$/, '') || '/'
+  const link = links.find(a => a.pathname === path)
+  const current = link ? (path.slice(1) || 'intro') : 'missing'
+  const page = document.getElementById(current)
+  document.title = current === 'intro' ? 'Steven Mai' : page.querySelector('h1').textContent + ' · Steven Mai'
+  for (const section of pages) section.hidden = section !== page
+  for (const a of links) {
+    if (a === link) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  closeMore()
+  const secondary = extras.contains(link || null)
+  more.classList.toggle('selected', secondary)
+  more.textContent = secondary ? current : 'more'
+  more.setAttribute('aria-label', secondary ? current + ', more pages' : 'More')
+  if (!initial) seatCat(true)
+  if (push) scrollTo(0, 0)
+  if (current === 'terminal') document.querySelector('#terminal-input').focus({ preventScroll: true })
+  else if (!initial) {
+    page.tabIndex = -1
+    page.focus({ preventScroll: true })
+    if (!reduced.matches) page.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 150 })
+  }
+}
+
+export function navigate(url) {
+  if (location.pathname !== url) history.pushState(null, '', url)
+  showPage(true)
+}
+
+export function initNavigation() {
+  showPage(false, true)
+  new ResizeObserver(() => seatCat()).observe(nav)
+  document.fonts.ready.then(() => seatCat())
+  compact.addEventListener('change', closeMore)
+  more.addEventListener('click', () => {
+    more.setAttribute('aria-expanded', more.getAttribute('aria-expanded') !== 'true')
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && more.getAttribute('aria-expanded') === 'true') {
+      closeMore()
+      more.focus()
+      event.preventDefault()
+    }
+  })
+  document.addEventListener('focusin', event => {
+    if (!extras.contains(event.target) && event.target !== more) closeMore()
+  })
+  document.addEventListener('click', event => {
+    if (!nav.contains(event.target)) closeMore()
+    const link = event.target.closest('a')
+    if (!link || !links.some(a => a.pathname === link.pathname) || link.hash ||
+      link.origin !== location.origin || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || link.target || event.defaultPrevented) return
+    event.preventDefault()
+    navigate(link.pathname)
+  })
+  window.addEventListener('popstate', () => showPage())
+}

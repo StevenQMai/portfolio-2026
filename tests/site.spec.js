@@ -1,0 +1,212 @@
+import { test, expect } from '@playwright/test'
+import { AxeBuilder } from '@axe-core/playwright'
+import { readFile } from 'node:fs/promises'
+
+const paths = ['/', '/experience', '/projects', '/education', '/pics', '/contact', '/terminal']
+const widths = [
+  [320, 568], [375, 667], [390, 844], [430, 932], [768, 1024],
+  [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [3440, 1440]
+]
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', error => { throw error })
+})
+
+test('all static entries are present, including the original files', async ({ request }) => {
+  for (const path of paths) {
+    const local = await readFile('dist' + path + '/index.html', 'utf8')
+    expect(local).toContain('<section id="' + (path.slice(1) || 'intro') + '"')
+    const response = await request.get(path)
+    expect(response.ok()).toBeTruthy()
+  }
+  for (const asset of ['career/Steven_Mai_Resume.pdf', 'pics/childhood.jpg', 'pics/beanie.jpg', 'pics/recording_booth.jpg']) {
+    const response = await request.get('/assets/' + asset)
+    expect(response.ok()).toBeTruthy()
+    expect((await response.body()).equals(await readFile('assets/' + asset))).toBe(true)
+  }
+})
+
+test('deep links, navigation, keyboard, history, refresh and 404', async ({ page }) => {
+  await page.goto('/not-here')
+  await page.getByText('Back to the intro').click()
+  for (const path of paths.slice(1)) {
+    await page.locator('nav a[href="' + path + '"]').click()
+    await expect(page).toHaveURL(path)
+    await expect(page.locator('nav [aria-current]')).toHaveAttribute('href', path)
+    await page.reload()
+    await expect(page.locator('#' + path.slice(1))).toBeVisible()
+  }
+  await page.goBack()
+  await expect(page.locator('#contact')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('#terminal-input')).toBeFocused()
+  await page.locator('nav a[href="/"]').press('Enter')
+  for (const link of await page.locator('.bio a').all()) {
+    const href = await link.getAttribute('href')
+    await link.click()
+    await expect(page).toHaveURL(href)
+    await page.goBack()
+  }
+})
+
+for (const colorScheme of ['light','dark']) {
+  test(colorScheme + ' layouts, nav, landscape and mascot at ten widths', async ({ page }) => {
+    test.setTimeout(90000)
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/')
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    for (const [width,height] of widths) {
+      await page.setViewportSize({ width, height })
+      for (const path of paths) {
+        if (width < 736 && paths.indexOf(path) > 2) await page.locator('#more').click()
+        await page.locator('nav a[href="' + path + '"]').click()
+        const info = await page.evaluate(() => {
+          const rect = sel => document.querySelector(sel).getBoundingClientRect()
+          const active = rect('nav [aria-current]')
+          const marker = active.width ? active : rect('#more')
+          const cat = rect('.cat')
+          const scene = rect('.panorama')
+          const buttons = [...document.querySelectorAll('nav a, #more')]
+            .map(el => el.getBoundingClientRect()).filter(b => b.width)
+          return {
+            scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            excess: document.body.scrollHeight - innerHeight,
+            navGap: rect('#theme-toggle').left - buttons.at(-1).right,
+            markerOffset: Math.abs(marker.left + marker.width / 2 - cat.x - cat.width / 2),
+            tree: scene.left + .335 * scene.width,
+            sun: scene.left + .646 * scene.width,
+            sunTop: scene.top + .0265 * scene.width,
+            pictureLoaded: document.querySelector('img.day').naturalWidth
+          }
+        })
+        const note = width + path
+        expect(info.scroll, note).toBe(0)
+        expect(info.navGap, note).toBeGreaterThan(1)
+        expect(info.markerOffset, note).toBeLessThan(2)
+        if (path === '/') {
+          expect(info.excess, note).toBeLessThanOrEqual(1)
+          expect(info.tree).toBeGreaterThan(0)
+          expect(info.sun).toBeLessThan(width)
+          expect(info.sunTop, note).toBeGreaterThan(0)
+          expect(info.pictureLoaded).toBe(640)
+        }
+      }
+    }
+  })
+  test(colorScheme + ' WCAG A and AA automated checks', async ({ page }) => {
+    test.setTimeout(90000)
+    await page.emulateMedia({ colorScheme })
+    for (const path of [...paths, '/lost']) {
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      const result = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()
+      expect.soft(result.violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])]), path).toEqual([])
+    }
+  })
+}
+
+test('system, saved theme, daylight saving time, coin and reduced motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.clock.setFixedTime(new Date('2026-07-11T17:22:00Z'))
+  await page.goto('/')
+  await expect(page.locator('#clock')).toHaveText('1:22 PM EDT')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.locator('#theme-toggle').click()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.clock.setFixedTime(new Date('2026-12-11T17:22:00Z'))
+  await page.reload()
+  await expect(page.locator('#clock')).toHaveText('12:22 PM EST')
+  await page.locator('.coin-btn').click()
+  await expect(page.locator('.coin')).toHaveAttribute('style', /rotateY/)
+  await expect(page.locator('.cat')).toHaveCSS('animation-name', 'none')
+  const frame = () => page.locator('#weather').evaluate(el => el.toDataURL())
+  const first = await frame()
+  await page.waitForTimeout(340)
+  expect(await frame()).toEqual(first)
+})
+
+test('animation advances, cat walks to the current page and settles', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const first = await page.locator('#weather').evaluate(el => el.toDataURL())
+  await page.locator('nav a[href="/projects"]').click()
+  await expect(page.locator('.cat')).toHaveClass(/walking/)
+  await expect(page.locator('.cat')).not.toHaveClass(/walking/)
+  expect(await page.locator('#weather').evaluate(el => el.toDataURL())).not.toEqual(first)
+})
+
+test('mobile disclosure, Escape and tab access', async ({ page }) => {
+  await page.setViewportSize({width: 375, height: 667})
+  await page.goto('/')
+  const more = page.locator('#more')
+  await more.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('nav a[href="/education"]')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await expect(page.locator('#extras')).toBeHidden()
+})
+
+test('contact copy, profiles, email and phone handoffs', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read','clipboard-write'])
+  await page.goto('/contact')
+  for (const button of await page.locator('.copy-value').all()) {
+    await button.click()
+    await expect(page.locator('#notice')).toHaveText('Copied to clipboard')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await button.evaluate(el => el.previousElementSibling.textContent))
+  }
+  expect(await page.locator('.directory a').evaluateAll(els => els.map(el => el.href))).toEqual([
+    'mailto:stevenmai77777@gmail.com','mailto:smai34@gatech.edu','tel:+14703578505',
+    'https://www.linkedin.com/in/steven-mai7/','https://www.instagram.com/realstvn/','https://github.com/StevenQMai'
+  ])
+})
+
+test('résumé tab, download and dismissal', async ({ page }) => {
+  await page.goto('/')
+  const popup = page.waitForEvent('popup')
+  await page.locator('.socials [data-cmd="resume"]').click()
+  const pdf = await popup
+  await expect(pdf).toHaveURL(/Steven_Mai_Resume.pdf/)
+  await pdf.close()
+  const download = page.waitForEvent('download')
+  await page.getByText('Download PDF').click()
+  expect((await download).suggestedFilename()).toBe('steven-mai-resume.pdf')
+  await page.locator('.socials [data-cmd="resume"]').click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#download')).toBeHidden()
+})
+
+test('narrow touch navigation, photo selection and theme', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 667 }, isMobile: true,
+    hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce'
+  })
+  await page.goto('http://127.0.0.1:4173/')
+  await page.locator('nav a[href="/experience"]').tap()
+  await expect(page.locator('#experience')).toBeVisible()
+  await page.locator('#more').tap()
+  await page.locator('nav a[href="/pics"]').tap()
+  await page.locator('.gallery button').first().tap()
+  await expect(page.locator('#photos img')).toBeVisible()
+  await page.locator('#clear-pics').tap()
+  await expect(page.locator('#photos img')).toHaveCount(0)
+  await page.locator('#theme-toggle').tap()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await page.close()
+})
+
+test('automatic theme changes and session override when storage is blocked', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked') } })
+  })
+  await page.emulateMedia({colorScheme:'light'})
+  await page.goto('/')
+  await page.emulateMedia({colorScheme:'dark'})
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await page.locator('#theme-toggle').click()
+  await page.emulateMedia({colorScheme:'light'})
+  await page.emulateMedia({colorScheme:'dark'})
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})

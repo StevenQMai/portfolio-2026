@@ -1,0 +1,134 @@
+// Draw only the moving pixels. Coordinates match the PNGs, including on phones.
+const canvas = document.querySelector('#weather')
+const ctx = canvas.getContext('2d')
+const student = document.querySelector('.student')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const { sin, cos, PI } = Math
+
+function dot(x, y, color, w = 1, h = 1) {
+  ctx.fillStyle = color
+  ctx.fillRect(Math.round(x), Math.round(y), w, h)
+}
+
+function birds(t) {
+  // A few seconds apart, with different flapping and gliding rhythms.
+  const pass = (t + 4) % 49
+  if (pass > 22) return
+  for (let i = 0; i < 4; i++) {
+    const x = 333 + 10 * pass - i * 8
+    const y = 11 + [3, 1, 6, 8][i] + sin(t * .77 + i) * 1.4 + (pass - 4) * .54
+    const ink = '#3a3441'
+    const wing = [-1, -1, -1, -1, 0, 1, 0, -1][Math.floor(5 * t + i * 2.3) % 8]
+    dot(x, y, ink, 2)
+    dot(x - 1, y + wing, ink)
+    dot(x + 2, y + wing, ink)
+    if (i === 1 || i === 2) {
+      dot(x - 2, y + (wing * 2 || -1), ink)
+      dot(x + 3, y + (wing * 2 || -1), ink)
+    }
+  }
+}
+
+function ripples(t, night) {
+  for (let i = 0; i < 23; i++) {
+    const wave = sin(t * (1.4 + (i % 3) * .14) + i * 2.4)
+    if (wave < .56) continue
+    const y = 69 + (i * 11) % 19
+    const x = 396 + sin(i * 17) * (y - 59) * (i % 5 ? .8 : 4) + cos(t + i)
+    dot(x, y, night ? '#ffebbf' : '#fff9db', Math.ceil((wave - .55) * 9))
+  }
+}
+
+function leaves(t, night) {
+  const palette = night ? ['#c88062', '#a8554a', '#893744'] : ['#d65528', '#ea8a30', '#af3926']
+  const perches = [[279, 42], [167, 48], [304, 35], [197, 43], [240, 22], [323, 42]]
+  for (const [i, [x, y]] of perches.entries()) {
+    const age = ((t + 2 + i * 5.4) % 32.4) / 7.7
+    if (age > 1) continue
+    const a = age * PI * 4
+    const left = x + age * 12 + 4 * sin(a)
+    const top = y + (76 - y) * age + 1.5 * cos(a * 2)
+    dot(left, top, palette[i % 3])
+    if (Math.abs(sin(a)) > .34) dot(left + sin(a), top - 1, palette[(i + 1) % 3])
+  }
+  for (const [x, y] of [[321,36], [151,43], [273,35], [339,21], [304,17], [199,28]]) {
+    const breeze = sin(t * 1.8 + x) * cos(.51 * t)
+    if (breeze > .6) {
+      dot(x, y, palette[2], 2)
+      dot(x + 2, y + 1, palette[1])
+    }
+  }
+}
+
+function stars(t) {
+  for (let i = 0; i < 56; i++) {
+    const x = (i * 237 + 28) % 640
+    const y = 1 + (i * 19) % 44
+    if ((x > 114 && x < 337) || (x < 100 && y > 15) ||
+        (x > 419 && y > 19) || (x > 377 && x < 415 && y > 14)) continue
+    const brightness = cos(t * .93 + i * i)
+    dot(x, y, brightness > .65 ? '#ffe9be' : '#b5cae595')
+    if (brightness > .975 && i % 5 === 0) {
+      dot(x - 1, y, '#ffedc899', 3)
+      dot(x, y - 1, '#ffedc899', 1, 3)
+    }
+  }
+  const streak = (t + 33) % 61
+  if (streak < 1.4) {
+    for (let i = 0; i < 8; i++) {
+      dot(483 - streak * 32 + i, 3 + streak * 12 - i / 3, i < 2 ? '#fff6d9' : '#cfdaff60')
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const pulse = sin(t + i * 1.8)
+    if (pulse < .28) continue
+    const x = 153 + i * 18 + 4 * sin(t * .54 + i)
+    const y = 65 + 8 * cos(t * .41 + i * 2)
+    dot(x - 1, y - 1, '#ffcf4d30', 3, 3)
+    dot(x, y, pulse > .7 ? '#ffe57b' : '#d5a04c')
+  }
+}
+
+function draw(t) {
+  const night = document.documentElement.dataset.theme === 'dark'
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  const cloud = night ? '#c5c6e453' : '#fff9dfde'
+  dot(379 + 10 * sin(t * .056), 30, cloud, 14)
+  dot(401 + 8 * sin(t * .075), 41, cloud, 19)
+  dot(426 + 8 * sin(t * .075), 41, cloud, 5)
+  if (night) stars(t)
+  else birds(t)
+  ripples(t, night)
+  leaves(t, night)
+  const glance = (t + 6) % 23
+  student.classList.toggle('typing', glance < 1.7 || (glance > 2.1 && glance < 2.7))
+}
+
+export function initLandscape() {
+  let visible = true
+  let timer
+  let elapsed = 0
+  function tick() {
+    draw(elapsed)
+    elapsed += .125
+  }
+  function sync() {
+    clearInterval(timer)
+    if (!visible || document.hidden) return
+    if (reduced.matches) draw(0)
+    else {
+      tick()
+      timer = setInterval(tick, 125)
+    }
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    sync()
+  }).observe(canvas)
+  new MutationObserver(() => draw(reduced.matches ? 0 : elapsed)).observe(document.documentElement, {
+    attributeFilter: ['data-theme']
+  })
+  reduced.addEventListener('change', sync)
+  document.addEventListener('visibilitychange', sync)
+  sync()
+}
