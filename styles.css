@@ -182,7 +182,10 @@ h3 { font-size: 1.12rem; }
   vertical-align: -.16em;
   width: var(--size);
   height: var(--size);
-  background: url('/assets/art/icons.png') calc(var(--tile) * -1 * var(--size)) 0 / 2100% 100% no-repeat;
+  /* Align to the rendered sprite width even when the icon size rounds to a pixel. */
+  --tiles: 21;
+  background: url('/assets/art/icons.png') calc(100% * var(--tile) / (var(--tiles) - 1)) 0 /
+    calc(100% * var(--tiles)) 100% no-repeat;
   image-rendering: pixelated;
   flex: none;
 }
