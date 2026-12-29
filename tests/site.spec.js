@@ -172,7 +172,7 @@ test('contact copy, profiles, email and phone handoffs', async ({ page, context 
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await button.evaluate(el => el.previousElementSibling.textContent))
   }
   expect(await page.locator('.directory a').evaluateAll(els => els.map(el => el.href))).toEqual([
-    'mailto:stevenmai77777@gmail.com','mailto:smai34@gatech.edu','tel:+14703578505',
+    'mailto:stevenmaidev@gmail.com','mailto:smai34@gatech.edu','tel:+14703578505',
     'https://www.linkedin.com/in/steven-mai7/','https://www.instagram.com/realstvn/','https://github.com/StevenQMai'
   ])
 })
