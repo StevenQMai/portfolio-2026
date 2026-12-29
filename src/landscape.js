@@ -145,3 +145,58 @@ export function initLandscape() {
   document.addEventListener('visibilitychange', sync)
   sync()
 }
+
+// Keep the current composite on a second canvas so a quick reversal starts
+// from the pixels already on screen. Weather and the student stay above it.
+const panorama = canvas.parentElement
+const sky = document.createElement('canvas')
+sky.className = 'sky-wipe'
+sky.width = 640
+sky.height = 122
+const paint = sky.getContext('2d')
+let wipeFrame
+
+export function changeSky(theme) {
+  cancelAnimationFrame(wipeFrame)
+  const day = panorama.querySelector('.day')
+  const night = panorama.querySelector('.night')
+  const target = theme === 'dark' ? night : day
+  if (reduced.matches || !day.naturalWidth || !night.naturalWidth ||
+      panorama.getBoundingClientRect().bottom <= 0) {
+    sky.remove()
+    return
+  }
+  if (!sky.isConnected) {
+    paint.clearRect(0, 0, sky.width, sky.height)
+    paint.drawImage(target === night ? day : night, 0, 0)
+    panorama.insertBefore(sky, student)
+  }
+
+  // Switch one artwork pixel at a time, with a single canvas write per frame.
+  const current = paint.getImageData(0, 0, sky.width, sky.height)
+  const pixels = new Uint32Array(current.data.buffer)
+  paint.clearRect(0, 0, sky.width, sky.height)
+  paint.drawImage(target, 0, 0)
+  const next = new Uint32Array(paint.getImageData(0, 0, sky.width, sky.height).data.buffer)
+  paint.putImageData(current, 0, 0)
+
+  const band = 60
+  const thresholds = new Uint8Array(pixels.length)
+  for (let i = 0; i < pixels.length; i++) {
+    thresholds[i] = Math.floor(i / sky.width) + Math.random() * band
+  }
+  const start = performance.now()
+  function reveal(now) {
+    const edge = (now - start) / 800 * (sky.height + band)
+    if (reduced.matches || edge >= sky.height + band) {
+      sky.remove()
+      return
+    }
+    for (let i = 0; i < pixels.length; i++) {
+      if (thresholds[i] < edge) pixels[i] = next[i]
+    }
+    paint.putImageData(current, 0, 0)
+    wipeFrame = requestAnimationFrame(reveal)
+  }
+  wipeFrame = requestAnimationFrame(reveal)
+}

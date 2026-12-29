@@ -141,7 +141,7 @@ h3 { font-size: 1.12rem; }
     left: 2vw;
   }
 }
-.panorama img, #weather {
+.panorama img, .sky-wipe, #weather {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -168,8 +168,9 @@ h3 { font-size: 1.12rem; }
   mix-blend-mode: screen;
 }
 [data-theme="dark"] .student { filter: brightness(.84); }
-.changing-theme .panorama img, .changing-theme body, .changing-theme footer {
-  transition: background-color .48s, color .42s, opacity .54s;
+.panorama:has(.sky-wipe) img { visibility: hidden; }
+.changing-theme body, .changing-theme footer {
+  transition: background-color .7s ease-in-out, color .7s ease-in-out;
 }
 @media (min-width: 1700px) {
   .panorama { margin-top: max(-.85vw, -4vh); }

@@ -1,3 +1,5 @@
+import { changeSky } from './landscape.js'
+
 const root = document.documentElement
 const toggle = document.querySelector('#theme-toggle')
 const preference = matchMedia('(prefers-color-scheme: dark)')
@@ -44,10 +46,12 @@ function labelTheme() {
 
 function setTheme(theme, persist = true) {
   const next = theme || (root.dataset.theme === 'light' ? 'dark' : 'light')
+  if (next === root.dataset.theme) return next
+  changeSky(next)
   clearTimeout(changeTimer)
   root.classList.add('changing-theme')
   root.dataset.theme = next
-  changeTimer = setTimeout(() => root.classList.remove('changing-theme'), 600)
+  changeTimer = setTimeout(() => root.classList.remove('changing-theme'), 850)
   if (persist) {
     manual = true
     try { localStorage.setItem('theme', next) } catch { /* Session only */ }

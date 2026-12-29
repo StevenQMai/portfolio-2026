@@ -172,7 +172,7 @@ test('contact copy, profiles, email and phone handoffs', async ({ page, context 
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await button.evaluate(el => el.previousElementSibling.textContent))
   }
   expect(await page.locator('.directory a').evaluateAll(els => els.map(el => el.href))).toEqual([
-    'mailto:stevenmai77777@gmail.com','mailto:smai34@gatech.edu','tel:+14703578505',
+    'mailto:stevenmaidev@gmail.com','mailto:smai34@gatech.edu','tel:+14703578505',
     'https://www.linkedin.com/in/steven-mai7/','https://www.instagram.com/realstvn/','https://github.com/StevenQMai'
   ])
 })
@@ -223,4 +223,21 @@ test('automatic theme changes and session override when storage is blocked', asy
   await page.emulateMedia({colorScheme:'light'})
   await page.emulateMedia({colorScheme:'dark'})
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})
+
+test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.goto('/#intro')
+  const toggle = page.locator('#theme-toggle')
+  const wipe = page.locator('.sky-wipe')
+  await toggle.click()
+  await expect(wipe).toBeVisible()
+  await expect(page.locator('.night')).toBeHidden()
+  await toggle.click()
+  await expect(wipe).toHaveCount(0)
+  await expect(page.locator('.day')).toHaveCSS('opacity', '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await toggle.click()
+  await expect(wipe).toHaveCount(0)
+  await expect(page.locator('.night')).toHaveCSS('opacity', '1')
 })
