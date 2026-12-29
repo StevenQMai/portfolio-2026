@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="448" viewBox="0 0 512 448" shape-rendering="crispEdges">
+  <style>
+    @media (prefers-color-scheme: light) {
+      g { fill: #19415e; }
+      svg > path:first-of-type { fill: #3d3547; }
+      svg > path:last-of-type { fill: #0d234f; }
+    }
+  </style>
+  <g fill="#ca783c">
+    <path d="M44 61h3v2h-3zM317 19h2v2h-2zM409 181h2v2h-2zM162 249h2v3h-2zM85 397h2v2h-2zM350 363h3v1h-3z"/>
+    <path opacity=".6" d="M185 104h2v1h-2zM68 228h1v2h-1zM450 417h3v2h-3zM279 299h2v2h-2zM495 72h2v2h-2z"/>
+  </g>
+  <path fill="#80916b" d="M217 33h2v2h-2zM112 158h3v1h-3zM345 114h2v2h-2zM17 299h2v2h-2zM226 400h2v1h-2zM477 237h2v2h-2zM382 311h1v2h-1z"/>
+  <path fill="#e4b75b" d="M154 22h2v1h-2zM268 165h3v2h-3zM35 136h2v3h-2zM468 127h2v3h-2zM305 241h2v2h-2zM102 319h3v2h-3zM493 358h2v2h-2zM301 424h2v1h-2z"/>
+</svg>

@@ -12,7 +12,7 @@ export function notify(text) {
   noticeTimer = setTimeout(() => { note.textContent = '' }, 2300)
 }
 
-export async function copy(text) {
+async function copy(text) {
   try {
     if (navigator.clipboard) await navigator.clipboard.writeText(text)
     else {
@@ -42,7 +42,7 @@ function labelTheme() {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim()
 }
 
-export function setTheme(theme, persist = true) {
+function setTheme(theme, persist = true) {
   const next = theme || (root.dataset.theme === 'light' ? 'dark' : 'light')
   clearTimeout(changeTimer)
   root.classList.add('changing-theme')
@@ -63,6 +63,7 @@ const eastern = new Intl.DateTimeFormat('en-US', {
 let clockTimer
 function updateClock() {
   clearTimeout(clockTimer)
+  root.classList.toggle('is-hidden', document.hidden)
   if (document.hidden) return
   const clock = document.querySelector('#clock')
   const now = new Date()
@@ -71,7 +72,34 @@ function updateClock() {
   clockTimer = setTimeout(updateClock, 60015 - now.getTime() % 60000)
 }
 
+function downloadResume(resume) {
+  const link = document.createElement('a')
+  link.href = resume
+  link.download = 'steven-mai-resume.pdf'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  notify('Résumé download started')
+}
+
 export function initDetails() {
+  const dialog = document.querySelector("#download")
+  let resume
+  for (const link of document.querySelectorAll('a[data-resume]')) {
+    link.addEventListener('click', () => {
+      resume = link.href
+      dialog.returnValue = ''
+      dialog.showModal()
+    })
+  }
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'yes') downloadResume(resume)
+  })
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'y' || event.key === 'n') dialog.close(event.key === 'y' ? 'yes' : 'no')
+  })
+
+
   labelTheme()
   toggle.addEventListener('click', () => setTheme())
   preference.addEventListener('change', () => {
