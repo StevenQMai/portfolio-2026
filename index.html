@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Steven Mai</title>
   <meta name="description" content="Steven Mai — software engineer and Computer Engineering student at Georgia Tech in Atlanta. Research, projects, photography, and contact information.">
   <meta name="theme-color" content="#f9f8f3">
@@ -17,18 +17,57 @@
       }
       document.documentElement.dataset.theme = theme
       if (theme === 'dark') document.querySelector('meta[name="theme-color"]').content = '#171e24'
+      if (['/', '/index.html'].includes(location.pathname) && !location.hash &&
+          performance.getEntriesByType('navigation')[0]?.type !== 'back_forward' &&
+          matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        document.documentElement.classList.add('opening')
+        // Release the page even if the application bundle fails to load.
+        setTimeout(() => {
+          if (!document.documentElement.classList.contains('playing')) document.documentElement.classList.remove('opening')
+        }, 2800)
+      }
     })()
   </script>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/main.js"></script>
 </head>
 <body>
+  <div class="paper" aria-hidden="true"></div>
+  <div class="opening-mark" aria-hidden="true">
+    <svg viewBox="0 0 240 200" fill="none">
+      <defs>
+        <path id="monogram" d="M155 52V83H149C144 65 135 58 120 58C107 58 99 65 99 76C99 87 111 91 128 97C152 105 160 113 160 128C160 147 142 157 120 157C107 157 98 153 92 150L88 156H82V122H88C93 141 104 150 120 150C135 150 143 143 143 133C143 122 132 117 113 111C94 105 83 97 83 81C83 63 99 51 120 51C131 51 141 55 146 58L150 52Z"/>
+      </defs>
+      <use href="#monogram" fill="currentColor"/>
+    </svg>
+    <span class="ink-cover"></span>
+    <svg class="drawing guides" viewBox="0 0 240 200" fill="none">
+      <g stroke="currentColor" stroke-width=".65">
+        <path pathLength="1" d="M8 51H232M232 157H8M82 8V192M160 192V8M28 127L212 81M212 127L28 81"/>
+        <circle pathLength="1" cx="121" cy="104" r="65"/>
+        <circle pathLength="1" cx="121" cy="104" r="59"/>
+      </g>
+    </svg>
+    <svg class="drawing registration" viewBox="0 0 240 200" fill="var(--accent)">
+        <path d="M80 49h4v4h-4zM158 49h4v4h-4zM80 155h4v4h-4zM158 155h4v4h-4z"/>
+        <path fill="#da8a36" d="M182 67h4v4h-4zM187 63h3v3h-3zM50 141h4v4h-4zM46 146h3v3h-3z"/>
+    </svg>
+    <svg class="drawing" viewBox="0 0 240 200" fill="none">
+      <use href="#monogram" stroke="currentColor" opacity=".36" stroke-width=".8"/>
+    </svg>
+  </div>
   <a class="skip" href="#navigation">Skip to navigation</a>
 
   <div class="landscape" aria-hidden="true">
     <div class="panorama">
-      <img class="day" src="/assets/art/sunset.png" width="640" height="122" fetchpriority="high" alt="">
-      <img class="night" src="/assets/art/moonrise.png" width="640" height="122" alt="">
+      <picture>
+        <source media="(max-width: 54rem)" srcset="/assets/art/mobile-sunset.png">
+        <img class="day" src="/assets/art/sunset.png" width="640" height="122" fetchpriority="high" alt="">
+      </picture>
+      <picture>
+        <source media="(max-width: 54rem)" srcset="/assets/art/mobile-moonrise.png">
+        <img class="night" src="/assets/art/moonrise.png" width="640" height="122" alt="">
+      </picture>
       <span class="student"></span>
       <canvas id="weather" width="640" height="122"></canvas>
     </div>
@@ -59,8 +98,8 @@
       <p class="socials">
         Reach out via <a href="mailto:stevenmai77777@gmail.com"><i class="pixel mail" aria-hidden="true"></i>email</a>,
         <a href="https://www.linkedin.com/in/steven-mai7/" target="_blank" rel="noopener noreferrer"><i class="pixel linkedin" aria-hidden="true"></i>LinkedIn</a>,
-        <span class="github-link">or <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" data-cmd="github"><i class="pixel github" aria-hidden="true"></i>GitHub</a></span>
-        <span class="resume-link"> · &nbsp;<a href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer" data-cmd="resume"><i class="pixel resume" aria-hidden="true"></i>résumé</a></span>
+        <span class="github-link">or <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer"><i class="pixel github" aria-hidden="true"></i>GitHub</a></span>
+        <span class="resume-link"> · &nbsp;<a href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer" data-resume><i class="pixel resume" aria-hidden="true"></i>résumé</a></span>
       </p>
     </section>
 
@@ -99,7 +138,7 @@
         <h3>Software Developer</h3>
         <p>I write C++ firmware for vehicle controllers and build pipelines that stream and log sensor data. I also debug sensor and communication issues on the car’s hardware.</p>
       </article>
-      <p class="afterword">View my <a data-cmd="resume" href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer">résumé</a> for more detail.</p>
+      <p class="afterword">View my <a data-resume href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer">résumé</a> for more detail.</p>
     </section>
 
     <section id="projects" hidden>
@@ -128,7 +167,7 @@
         <p>A side-scrolling game on an ESP32. I wrote the game loop, physics, and collision system. The map assembles itself as you play, shuffling and rotating panels filled with enemies and destructible obstacles.</p>
         <p class="tools">C, ESP32, uLCD, PlatformIO, SPI</p>
       </article>
-      <p class="afterword">Find me on <a data-cmd="github" href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer"><i class="pixel github" aria-hidden="true"></i>GitHub</a> or <a href="/contact">get in touch</a>.</p>
+      <p class="afterword">Find me on <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer"><i class="pixel github" aria-hidden="true"></i>GitHub</a> or <a href="/contact">get in touch</a>.</p>
     </section>
 
     <section id="education" hidden>
@@ -188,31 +227,9 @@
         <dd class="profiles">
           <a href="https://www.linkedin.com/in/steven-mai7/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
           <a href="https://www.instagram.com/realstvn/" target="_blank" rel="noopener noreferrer">Instagram</a>
-          <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" data-cmd="github">GitHub</a>
+          <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer">GitHub</a>
         </dd>
       </dl>
-    </section>
-
-    <section id="terminal" hidden>
-      <header>
-        <h1>Terminal</h1>
-        <button id="help-toggle" type="button" class="link"><i class="pixel bulb" aria-hidden="true"></i>help</button>
-      </header>
-      <p class="lede">Type a command or choose one below. Select an output line to copy it.</p>
-      <div class="commands">
-        <button type="button" data-cmd="resume">resume</button>
-        <button type="button" data-cmd="contact">contact</button>
-        <button type="button" data-cmd="pics">pics</button>
-        <button type="button" data-cmd="github">github</button>
-        <button type="button" data-cmd="clear">clear</button>
-      </div>
-      <div class="console">
-        <div id="terminal-out" role="log" aria-label="Terminal output"></div>
-        <label class="prompt">
-          <span aria-hidden="true">~/steven-mai &gt;</span>
-          <input id="terminal-input" type="text" aria-label="Terminal input" placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="go">
-        </label>
-      </div>
     </section>
 
     <section id="missing" hidden>
@@ -232,7 +249,6 @@
         <a href="/education">education</a>
         <a href="/pics">pics</a>
         <a href="/contact">contact</a>
-        <a href="/terminal">terminal</a>
       </span>
     </nav>
     <button id="theme-toggle" type="button" aria-label="Toggle color theme">

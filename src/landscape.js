@@ -4,10 +4,15 @@ const ctx = canvas.getContext('2d')
 const student = document.querySelector('.student')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const { sin, cos, PI } = Math
+// Half-pixel movement keeps small sprites legible on high-density displays.
+const scale = window.devicePixelRatio >= 1.5 ? 2 : 1
+canvas.width *= scale
+canvas.height *= scale
+ctx.scale(scale, scale)
 
 function dot(x, y, color, w = 1, h = 1) {
   ctx.fillStyle = color
-  ctx.fillRect(Math.round(x), Math.round(y), w, h)
+  ctx.fillRect(Math.round(x * scale) / scale, Math.round(y * scale) / scale, w, h)
 }
 
 function birds(t) {
@@ -106,27 +111,35 @@ function draw(t) {
 
 export function initLandscape() {
   let visible = true
-  let timer
+  let frame
   let elapsed = 0
-  function tick() {
-    draw(elapsed)
-    elapsed += .125
+  let previous, lastPaint
+  const interval = 1000 / 24
+  function tick(now) {
+    elapsed += Math.min(now - previous, 100) / 1000
+    previous = now
+    if (now - lastPaint >= interval) {
+      draw(elapsed)
+      lastPaint = now - (now - lastPaint) % interval
+    }
+    frame = requestAnimationFrame(tick)
   }
   function sync() {
-    clearInterval(timer)
+    cancelAnimationFrame(frame)
     if (!visible || document.hidden) return
-    if (reduced.matches) draw(0)
+    if (reduced.matches || document.documentElement.classList.contains('opening')) draw(0)
     else {
-      tick()
-      timer = setInterval(tick, 125)
+      previous = lastPaint = performance.now()
+      draw(elapsed)
+      frame = requestAnimationFrame(tick)
     }
   }
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     sync()
   }).observe(canvas)
-  new MutationObserver(() => draw(reduced.matches ? 0 : elapsed)).observe(document.documentElement, {
-    attributeFilter: ['data-theme']
+  new MutationObserver(sync).observe(document.documentElement, {
+    attributeFilter: ['data-theme', 'class']
   })
   reduced.addEventListener('change', sync)
   document.addEventListener('visibilitychange', sync)

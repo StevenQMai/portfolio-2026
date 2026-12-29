@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
 
-const paths = ['/', '/experience', '/projects', '/education', '/pics', '/contact', '/terminal']
+const paths = ['/', '/experience', '/projects', '/education', '/pics', '/contact']
 const widths = [
   [320, 568], [375, 667], [390, 844], [430, 932], [768, 1024],
   [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [3440, 1440]
@@ -37,9 +37,9 @@ test('deep links, navigation, keyboard, history, refresh and 404', async ({ page
     await expect(page.locator('#' + path.slice(1))).toBeVisible()
   }
   await page.goBack()
-  await expect(page.locator('#contact')).toBeVisible()
+  await expect(page.locator('#pics')).toBeVisible()
   await page.goForward()
-  await expect(page.locator('#terminal-input')).toBeFocused()
+  await expect(page.locator('#contact')).toBeVisible()
   await page.locator('nav a[href="/"]').press('Enter')
   for (const link of await page.locator('.bio a').all()) {
     const href = await link.getAttribute('href')
@@ -131,7 +131,7 @@ test('animation advances, cat walks to the current page and settles', async ({ p
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/')
   const first = await page.locator('#weather').evaluate(el => el.toDataURL())
-  for (const path of ['/terminal', '/']) {
+  for (const path of ['/contact', '/']) {
     const frames = await page.evaluate(async path => {
       const cat = document.querySelector('.cat')
       const link = document.querySelector('nav a[href="' + path + '"]')
@@ -180,14 +180,14 @@ test('contact copy, profiles, email and phone handoffs', async ({ page, context 
 test('résumé tab, download and dismissal', async ({ page }) => {
   await page.goto('/')
   const popup = page.waitForEvent('popup')
-  await page.locator('.socials [data-cmd="resume"]').click()
+  await page.locator('.socials [data-resume]').click()
   const pdf = await popup
   await expect(pdf).toHaveURL(/Steven_Mai_Resume.pdf/)
   await pdf.close()
   const download = page.waitForEvent('download')
   await page.getByText('Download PDF').click()
   expect((await download).suggestedFilename()).toBe('steven-mai-resume.pdf')
-  await page.locator('.socials [data-cmd="resume"]').click()
+  await page.locator('.socials [data-resume]').click()
   await page.keyboard.press('Escape')
   await expect(page.locator('#download')).toBeHidden()
 })

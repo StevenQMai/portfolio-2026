@@ -44,7 +44,7 @@ function seatCat(walk = false) {
   }
 }
 
-export function showPage(push = false, initial = false) {
+function showPage(push = false, initial = false) {
   const path = location.pathname.replace(/\/(index\.html)?$/, '') || '/'
   const link = links.find(a => a.pathname === path)
   const current = link ? (path.slice(1) || 'intro') : 'missing'
@@ -62,15 +62,14 @@ export function showPage(push = false, initial = false) {
   more.setAttribute('aria-label', secondary ? current + ', more pages' : 'More')
   if (!initial) seatCat(true)
   if (push) scrollTo(0, 0)
-  if (current === 'terminal') document.querySelector('#terminal-input').focus({ preventScroll: true })
-  else if (!initial) {
+  if (!initial) {
     page.tabIndex = -1
     page.focus({ preventScroll: true })
     if (!reduced.matches) page.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 150 })
   }
 }
 
-export function navigate(url) {
+function navigate(url) {
   if (location.pathname !== url) history.pushState(null, '', url)
   showPage(true)
 }

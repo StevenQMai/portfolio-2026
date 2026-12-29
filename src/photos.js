@@ -151,13 +151,11 @@ export function initPhotos() {
     image.src = '/assets/pics/' + button.dataset.file
     try {
       const [{ default: matter }] = await Promise.all([import('matter-js'), image.decode()])
-      if (request !== generation) return false
+      if (request !== generation) return
       simulation ??= createSimulation(matter)
       simulation.add(image)
-      return true
     } catch {
       notify('Couldn’t load that photo. Please try again.')
-      return false
     } finally {
       button.removeAttribute('aria-busy')
     }
@@ -177,5 +175,4 @@ export function initPhotos() {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented && photos.size && !document.querySelector('dialog[open]')) dismiss()
   })
-  return { drop, clear }
 }
