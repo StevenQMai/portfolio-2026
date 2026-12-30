@@ -180,7 +180,10 @@ h3 { font-size: 1.12rem; }
 [data-theme="dark"] .student { filter: brightness(.84); }
 .panorama:has(.sky-wipe) :is(img, .season-day, .season-night) { visibility: hidden; }
 .changing-theme body, .changing-theme footer {
-  transition: background-color .7s ease-in-out, color .7s ease-in-out;
+  /* The sticky footer fades into the page with a paper-colored shadow. */
+  transition-property: background-color, color, box-shadow;
+  transition-duration: .7s;
+  transition-timing-function: ease-in-out;
 }
 @media (min-width: 1700px) {
   .panorama { margin-top: max(-.85vw, -4vh); }

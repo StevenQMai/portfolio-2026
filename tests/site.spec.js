@@ -234,6 +234,29 @@ test('automatic theme changes and session override when storage is blocked', asy
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
 })
 
+test('the footer and its shadow match the page throughout theme changes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.goto('/projects')
+  for (const theme of ['dark', 'light']) {
+    await page.locator('#theme-toggle').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.locator('footer').evaluate(footer => {
+      const transitions = [document.body, footer].flatMap(el => el.getAnimations())
+        .filter(animation => animation instanceof CSSTransition)
+      for (const animation of transitions) animation.pause()
+      for (const fraction of [0.25, 0.5, 0.75]) {
+        for (const animation of transitions) animation.currentTime = 700 * fraction
+        const paper = getComputedStyle(document.body).backgroundColor
+        const style = getComputedStyle(footer)
+        if (style.backgroundColor !== paper || !style.boxShadow.includes(paper)) {
+          throw new Error(`Footer mismatch at ${fraction}: ${paper}, ${style.backgroundColor}, ${style.boxShadow}`)
+        }
+      }
+      for (const animation of transitions) animation.finish()
+    })
+  }
+})
+
 test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto('/#intro')
