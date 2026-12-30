@@ -9,6 +9,7 @@ const widths = [
 ]
 
 test.beforeEach(async ({ page }) => {
+  await page.route('https://api.weather.gov/**', route => route.abort())
   page.on('pageerror', error => { throw error })
 })
 
@@ -177,7 +178,7 @@ test('contact copy, profiles, email and phone handoffs', async ({ page, context 
   ])
 })
 
-test('résumé tab, download and dismissal', async ({ page }) => {
+test('resume tab, download and dismissal', async ({ page }) => {
   await page.goto('/')
   const popup = page.waitForEvent('popup')
   await page.locator('.socials [data-resume]').click()

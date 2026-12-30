@@ -141,7 +141,7 @@ h3 { font-size: 1.12rem; }
     left: 2vw;
   }
 }
-.panorama img, .sky-wipe, #weather {
+.panorama img, .season-day, .season-night, .sky-wipe, #weather {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -149,6 +149,7 @@ h3 { font-size: 1.12rem; }
   image-rendering: pixelated;
 }
 .night, [data-theme="dark"] .day { opacity: 0; }
+[data-theme="light"] .season-night, [data-theme="dark"] .season-day { display: none; }
 [data-theme="dark"] .night { opacity: 1; }
 /* Native pixel patch at (232, 48) on the 640 × 122 panorama. */
 .student {
@@ -175,9 +176,9 @@ h3 { font-size: 1.12rem; }
   mix-blend-mode: screen;
   transition: opacity .3s;
 }
-.student:is([data-page="pics"], [data-page="missing"])::after { opacity: 0; }
+.student:is([data-page="pics"], [data-page="missing"], [data-resting])::after { opacity: 0; }
 [data-theme="dark"] .student { filter: brightness(.84); }
-.panorama:has(.sky-wipe) img { visibility: hidden; }
+.panorama:has(.sky-wipe) :is(img, .season-day, .season-night) { visibility: hidden; }
 .changing-theme body, .changing-theme footer {
   transition: background-color .7s ease-in-out, color .7s ease-in-out;
 }
@@ -263,7 +264,7 @@ section:focus { outline: 0; }
 }
 .coin .pixel { position: absolute; inset: 0; backface-visibility: hidden; }
 .coin .tails { transform: rotateY(180deg); }
-#pronunciation {
+#season-hint {
   position: absolute;
   bottom: calc(100% + .25rem);
   left: 0;
@@ -275,7 +276,7 @@ section:focus { outline: 0; }
   transform: translateY(3px);
   transition: opacity .2s, transform .2s;
 }
-.coin-btn:is(:hover,:focus-visible) + #pronunciation, .flipping + #pronunciation {
+.coin-btn:is(:hover,:focus-visible) + #season-hint, .flipping + #season-hint {
   opacity: 1;
   transform: none;
 }

@@ -64,7 +64,7 @@ function circuits() {
 }
 
 function books() {
-  sprite(-12, 8, [
+  sprite(-23, 8, [
     '  xrrrrrrr# ',
     '  rwpppppr# ',
     '  xxxxxxxx# ',
@@ -150,23 +150,65 @@ function map() {
 
 const props = { experience: monitor, projects: circuits, education: books, pics: camera, contact: mailbox, missing: map }
 
-function pose(page, typing) {
+function rest(page, action) {
+  const sleeping = action === 'sleep'
+  // Lower the head onto the collar, keeping the original hair and jacket.
+  pen.drawImage(sheet, 0, 7, 9, 6, 0, 7, 9, 6)
+  pen.drawImage(sheet, 0, 13, 19, 5, 0, 13, 19, 5)
+  pen.drawImage(sheet, 0, 0, 11, 7, sleeping ? 2 : 0, sleeping ? 2 : 0, 11, 7)
+  if (page === 'pics') {
+    sprite(9, 9, [' ##s# ', '#s#s#a', '####st', ' #### '])
+  } else if (page === 'missing') {
+    sprite(8, 10, [' pww  wp ', 'pGwpwpwGp', 'pwwpwwpwp'])
+  } else {
+    sprite(9, 10, action === 'closing'
+      ? ['      s ', '    ss  ', '  as    ']
+      : ['        ', '        ', 'ssaaass '])
+    props[page]?.()
+  }
+  if (action === 'stretch') {
+    sprite(-1, -3, [
+      'h h        h h',
+      ' hh        hh ',
+      ' rR        Rr ',
+      ' rR        Rr ',
+      ' rR        Rr ',
+      '  rR      Rr  ',
+      '  rR      Rr  ',
+      '  rR      Rr  ',
+      '   rR    Rr   ',
+      '   rR    Rr   ',
+      '   rRR  RRr   ',
+      '    rR  Rr    '
+    ])
+  } else {
+    sprite(6, 10, [' Rr   ', ' rRrhh', '  rhhh'])
+  }
+  if (sleeping) {
+    sprite(14, 0, ['yyy', ' y ', 'yyy'])
+    sprite(18, -5, ['wwww', '  w ', ' w  ', 'wwww'])
+  }
+}
+
+function pose(page, action) {
   pen.clearRect(-26, -12, canvas.width, canvas.height)
-  if (page === 'pics' || page === 'missing') {
+  if (action !== 'work' && action !== 'glance') {
+    rest(page, action)
+  } else if (page === 'pics' || page === 'missing') {
     // Keep the original head, jacket and legs. Leave out the keyboard and lid.
     pen.drawImage(sheet, 0, 0, 11, 11, 0, 0, 11, 11)
     pen.drawImage(sheet, 0, 11, 9, 2, 0, 11, 9, 2)
     pen.drawImage(sheet, 0, 13, 19, 5, 0, 13, 19, 5)
   } else {
-    pen.drawImage(sheet, typing ? 19 : 0, 0, 19, 18, 0, 0, 19, 18)
+    pen.drawImage(sheet, action === 'glance' ? 19 : 0, 0, 19, 18, 0, 0, 19, 18)
   }
-  props[page]?.()
+  if (action === 'work' || action === 'glance') props[page]?.()
   return pen.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 // A short upward pixel dissolve keeps shared pixels still. Start from the
 // displayed frame even when another link is clicked halfway through.
-let current, target, started, typing = false
+let current, target, started, action = 'work'
 const order = Float32Array.from({ length: canvas.width * canvas.height }, (_, i) =>
   .55 * Math.random() + .45 * (1 - Math.floor(i / canvas.width) / canvas.height))
 
@@ -174,7 +216,9 @@ export function setScene(page) {
   if (scene.dataset.page === page) return
   scene.dataset.page = page
   if (!sheet.naturalWidth) return
-  target = pose(page, typing)
+  action = 'work'
+  scene.removeAttribute('data-resting')
+  target = pose(page, action)
   started = performance.now()
   if (!current || reduced.matches) settleScene()
 }
@@ -186,7 +230,16 @@ export function settleScene() {
   output.putImageData(current, 0, 0)
 }
 
-export function drawStudent(glancing) {
+function activity(glancing, idle) {
+  if (idle < 60) return glancing ? 'glance' : 'work'
+  if (idle < 60.3) return 'closing'
+  if (idle < 60.7) return 'closed'
+  if (idle < 62.2) return 'stretch'
+  if (idle < 63) return 'closed'
+  return 'sleep'
+}
+
+export function drawStudent(glancing, idle) {
   if (!current) return
   if (target) {
     const progress = (performance.now() - started) / 340
@@ -197,15 +250,19 @@ export function drawStudent(glancing) {
       if (order[i] <= progress) pixels[i] = next[i]
     }
     output.putImageData(current, 0, 0)
-  } else if (glancing !== typing) {
-    typing = glancing
-    target = pose(scene.dataset.page, typing)
+    return
+  }
+  const next = activity(glancing, idle)
+  if (next !== action) {
+    action = next
+    scene.toggleAttribute('data-resting', idle >= 60)
+    target = pose(scene.dataset.page, action)
     settleScene()
   }
 }
 
 sheet.onload = () => {
-  target = pose(scene.dataset.page, typing)
+  target = pose(scene.dataset.page, action)
   settleScene()
 }
 sheet.src = studentSheet

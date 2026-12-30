@@ -1,3 +1,7 @@
+import { initSeasons, leafColors } from './seasons.js'
+import { watchWeather } from './weather.js'
+import { atmosphere } from './atmosphere.js'
+import { visitor } from './visitor.js'
 import { drawStudent, settleScene } from './student.js'
 
 // Draw only the moving pixels. Coordinates match the PNGs, including on phones.
@@ -47,16 +51,17 @@ function ripples(t, night) {
 }
 
 function leaves(t, night) {
-  const palette = night ? ['#c88062', '#a8554a', '#893744'] : ['#d65528', '#ea8a30', '#af3926']
+  const season = panorama.dataset.season
+  const palette = leafColors(season, night)
   const perches = [[279, 42], [167, 48], [304, 35], [197, 43], [240, 22], [323, 42]]
   for (const [i, [x, y]] of perches.entries()) {
     const age = ((t + 2 + i * 5.4) % 32.4) / 7.7
-    if (age > 1) continue
+    if (age > 1 || (season === 'summer' && i % 3) || (season === 'winter' && i % 2)) continue
     const a = age * PI * 4
     const left = x + age * 12 + 4 * sin(a)
     const top = y + (76 - y) * age + 1.5 * cos(a * 2)
     dot(left, top, palette[i % 3])
-    if (Math.abs(sin(a)) > .34) dot(left + sin(a), top - 1, palette[(i + 1) % 3])
+    if (season !== 'winter' && Math.abs(sin(a)) > .34) dot(left + sin(a), top - 1, palette[(i + 1) % 3])
   }
   for (const [x, y] of [[321,36], [151,43], [273,35], [339,21], [304,17], [199,28]]) {
     const breeze = sin(t * 1.8 + x) * cos(.51 * t)
@@ -80,21 +85,28 @@ function stars(t) {
       dot(x, y - 1, '#ffedc899', 1, 3)
     }
   }
-  const streak = (t + 33) % 61
+  const streak = (t + 40) % 61
   if (streak < 1.4) {
     for (let i = 0; i < 8; i++) {
-      dot(483 - streak * 32 + i, 3 + streak * 12 - i / 3, i < 2 ? '#fff6d9' : '#cfdaff60')
+      dot(446 - streak * 21 + i, 7 + streak * 14 - i / 3, i < 2 ? '#fff6d9' : '#cfdaff60')
     }
   }
+}
+
+function fireflies(t) {
   for (let i = 0; i < 10; i++) {
     const pulse = sin(t + i * 1.8)
     if (pulse < .28) continue
-    const x = 153 + i * 18 + 4 * sin(t * .54 + i)
-    const y = 65 + 8 * cos(t * .41 + i * 2)
+    const x = 171 + i * 15 + 5 * sin(t * .54 + i)
+    const y = 61 + 8 * cos(t * .41 + i * 2)
     dot(x - 1, y - 1, '#ffcf4d30', 3, 3)
     dot(x, y, pulse > .7 ? '#ffe57b' : '#d5a04c')
   }
 }
+
+let weather = { type: 'clear' }
+let lastActivity = performance.now()
+let reflectedNight
 
 function draw(t) {
   const night = document.documentElement.dataset.theme === 'dark'
@@ -103,15 +115,26 @@ function draw(t) {
   dot(379 + 10 * sin(t * .056), 30, cloud, 14)
   dot(401 + 8 * sin(t * .075), 41, cloud, 19)
   dot(426 + 8 * sin(t * .075), 41, cloud, 5)
-  if (night) stars(t)
-  else birds(t)
-  ripples(t, night)
+  if (weather.type === 'clear' || weather.type === 'clouds') {
+    if (night) stars(t)
+    else birds(t)
+  }
+  if (night && weather.type !== 'storm') fireflies(t)
+  ripples(t, reflectedNight ?? night)
   leaves(t, night)
   const glance = (t + 6) % 23
-  drawStudent(glance < 1.7 || (glance > 2.1 && glance < 2.7))
+  const idle = reduced.matches ? 0 : (performance.now() - lastActivity) / 1000
+  drawStudent(glance < 1.7 || (glance > 2.1 && glance < 2.7), idle)
+  visitor(ctx, t, night)
+  atmosphere(dot, t, night, weather)
 }
 
 export function initLandscape() {
+  initSeasons(panorama, refresh => changeSky(document.documentElement.dataset.theme, refresh))
+  const active = () => { lastActivity = performance.now() }
+  for (const event of ['pointermove', 'pointerdown', 'keydown', 'scroll', 'popstate', 'pageshow']) {
+    window.addEventListener(event, active, { passive: true })
+  }
   let visible = true
   let frame
   let elapsed = 0
@@ -140,11 +163,20 @@ export function initLandscape() {
     visible = entry.isIntersecting
     sync()
   }).observe(canvas)
+  new MutationObserver(sync).observe(panorama, { attributeFilter: ['data-season'] })
   new MutationObserver(sync).observe(document.documentElement, {
     attributeFilter: ['data-theme', 'class']
   })
   reduced.addEventListener('change', sync)
-  document.addEventListener('visibilitychange', sync)
+  document.addEventListener('visibilitychange', () => {
+    active()
+    sync()
+  })
+  watchWeather(report => {
+    weather = report
+    panorama.dataset.weather = weather.type
+    if (reduced.matches) sync()
+  })
   sync()
 }
 
@@ -158,21 +190,31 @@ sky.height = 122
 const paint = sky.getContext('2d')
 let wipeFrame
 
-export function changeSky(theme) {
+function artwork(theme) {
+  const name = theme === 'dark' ? 'night' : 'day'
+  return panorama.querySelector('.season-' + name) || panorama.querySelector('.' + name)
+}
+
+export function changeSky(theme, refreshSeason) {
   cancelAnimationFrame(wipeFrame)
-  const day = panorama.querySelector('.day')
-  const night = panorama.querySelector('.night')
-  const target = theme === 'dark' ? night : day
-  if (reduced.matches || !day.naturalWidth || !night.naturalWidth ||
+  const previous = document.documentElement.dataset.theme
+  const source = artwork(previous)
+  if (reduced.matches || source.naturalWidth === 0 || artwork(theme).naturalWidth === 0 ||
       panorama.getBoundingClientRect().bottom <= 0) {
+    reflectedNight = undefined
     sky.remove()
+    refreshSeason?.()
     return
   }
+  if (previous !== theme) reflectedNight ??= previous === 'dark'
   if (!sky.isConnected) {
     paint.clearRect(0, 0, sky.width, sky.height)
-    paint.drawImage(target === night ? day : night, 0, 0)
+    paint.drawImage(source, 0, 0)
     panorama.insertBefore(sky, student)
   }
+  // Seasonal recoloring reuses the same canvases, so capture the old scene first.
+  refreshSeason?.()
+  const target = artwork(theme)
 
   // Switch one artwork pixel at a time, with a single canvas write per frame.
   const current = paint.getImageData(0, 0, sky.width, sky.height)
@@ -183,14 +225,20 @@ export function changeSky(theme) {
   paint.putImageData(current, 0, 0)
 
   const band = 60
+  const lag = 34
   const thresholds = new Uint8Array(pixels.length)
   for (let i = 0; i < pixels.length; i++) {
-    thresholds[i] = Math.floor(i / sky.width) + Math.random() * band
+    const x = i % sky.width, y = Math.floor(i / sky.width)
+    // Let the sky change first, then carry the new light across the lake.
+    const water = y < 68 ? 0 : Math.min(1, Math.max(0, (x - 300) / 40))
+    thresholds[i] = y + Math.random() * band + water * (lag + 4 * sin(y * 2))
   }
   const start = performance.now()
   function reveal(now) {
     const edge = (now - start) / 800 * (sky.height + band)
-    if (reduced.matches || edge >= sky.height + band) {
+    if (edge > 73 + band / 2 + lag) reflectedNight = undefined
+    if (reduced.matches || edge >= sky.height + band + lag + 4) {
+      reflectedNight = undefined
       sky.remove()
       return
     }

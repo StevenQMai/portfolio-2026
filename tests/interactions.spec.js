@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.route('https://api.weather.gov/**', route => route.abort())
+})
+
 test('external links use original profiles', async ({page,context}) => {
   // The test checks the destination of each navigation without contacting a third party.
   await context.route(/^https:\/\//, route => route.fulfill({status:200,body:'Destination intercepted'}))
