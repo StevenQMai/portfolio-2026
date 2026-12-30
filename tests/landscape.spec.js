@@ -74,7 +74,7 @@ test('Atlanta observations update without motion, with a fallback for stale and 
 test('after a minute of inactivity the student stretches, sleeps and wakes on input', async ({ page }) => {
   await page.route(station, route => route.abort())
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.clock.install()
+  await page.clock.install({ time: new Date('2026-04-10T14:00:00Z') })
   await page.goto('/#intro')
   const student = page.locator('.student')
   const pose = () => student.locator('canvas').evaluate(el => el.toDataURL())

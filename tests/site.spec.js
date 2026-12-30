@@ -244,6 +244,7 @@ test('theme wipe reverses cleanly and respects reduced motion', async ({ page })
 })
 
 test('landscape details follow direct links, history and interrupted page changes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-04-10T14:00:00Z'))
   const student = page.locator('.student canvas')
   const frame = () => student.evaluate(el => el.toDataURL())
   const scenes = new Map()

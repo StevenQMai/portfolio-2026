@@ -125,19 +125,34 @@ function camera() {
   ])
 }
 
-function map() {
-  sprite(8, 5, [
-    '         bpp ',
-    ' pwp   pwppw#',
-    ' pwwwpwppwGw#',
-    ' pGGwpwBpGGw#',
-    ' pwwGpBBpwwR#',
-    'hhwBBpwwpRwhh',
-    'hhBwwpRRpwwhh',
-    'rrpRRpwwpwpp#',
-    'x  ppwwwpb   '
+function lost(waving) {
+  pen.drawImage(sheet, 0, 0, 11, 12, 0, -4, 11, 12)
+  sprite(2, 8, [
+    'rRRrrrrr ',
+    'xxxxxxxx ',
+    '###xx### ',
+    '###  #x# ',
+    '###  #x# ',
+    '###  #x# ',
+    '###  ### ',
+    '##ss ##ss',
+    '#### ####',
+    '_________'
   ])
-  sprite(6, -9, [
+  if (waving) return
+  // The compass points south, with a folded trail across the other panels.
+  sprite(8, 1, [
+    '         #ppp ',
+    'pwwp   pwppww#',
+    'pwGwpwpwpw#ww#',
+    'pGGwpwBwpw#ww#',
+    'pwwGpBBwpRRRw#',
+    'hhBBpwwwpwRwhh',
+    'hhwwpRRwpwwwhh',
+    'rrpRpwRwpwwpp#',
+    'x  ppwwwpb    '
+  ])
+  sprite(13, -10, [
     ' ### ',
     '#yyy#',
     '#y#y#',
@@ -148,7 +163,28 @@ function map() {
   ])
 }
 
-const props = { experience: monitor, projects: circuits, education: books, pics: camera, contact: mailbox, missing: map }
+function greet(page, raised) {
+  // Turn to face the viewer and wave with the near arm.
+  pen.clearRect(0, -1, 11, 8)
+  sprite(1, -1, [
+    '  #####  ',
+    ' #xxxxx# ',
+    '##xx#####',
+    '###hhh###',
+    '#h#hhh#h#',
+    ' hhhhhhh ',
+    '  hhbhh  ',
+    '   hhh   '
+  ])
+  sprite(-4, 2, raised ?
+    ['   hh ', '   hh ', '  RR  ', '  Rr  ', '  Rr  ', '  rRR ', '   rRRR', '    rrR'] :
+    ['hh    ', 'hh    ', ' RR   ', '  Rr  ', '   Rr ', '   rRR', '    rRR', '     rR'])
+  if (page === 'pics' || page === 'missing') {
+    sprite(8, 10, page === 'pics' ? ['##s# ', '#s#sa', '###st'] : ['pwwpp', 'pGwpG', 'pwwpw'])
+  }
+}
+
+const props = { experience: monitor, projects: circuits, education: books, pics: camera, contact: mailbox }
 
 function rest(page, action) {
   const sleeping = action === 'sleep'
@@ -158,8 +194,7 @@ function rest(page, action) {
   pen.drawImage(sheet, 0, 0, 11, 7, sleeping ? 2 : 0, sleeping ? 2 : 0, 11, 7)
   if (page === 'pics') {
     sprite(9, 9, [' ##s# ', '#s#s#a', '####st', ' #### '])
-  } else if (page === 'missing') {
-    sprite(8, 10, [' pww  wp ', 'pGwpwpwGp', 'pwwpwwpwp'])
+
   } else {
     sprite(9, 10, action === 'closing'
       ? ['      s ', '    ss  ', '  as    ']
@@ -192,9 +227,18 @@ function rest(page, action) {
 
 function pose(page, action) {
   pen.clearRect(-26, -12, canvas.width, canvas.height)
-  if (action !== 'work' && action !== 'glance') {
+  const waving = action === 'wave' || action === 'raised'
+  if (page === 'missing') {
+    lost(waving)
+    if (waving) {
+      pen.save()
+      pen.translate(0, -4)
+      greet(page, action === 'raised')
+      pen.restore()
+    }
+  } else if (!waving && action !== 'work' && action !== 'glance') {
     rest(page, action)
-  } else if (page === 'pics' || page === 'missing') {
+  } else if (page === 'pics') {
     // Keep the original head, jacket and legs. Leave out the keyboard and lid.
     pen.drawImage(sheet, 0, 0, 11, 11, 0, 0, 11, 11)
     pen.drawImage(sheet, 0, 11, 9, 2, 0, 11, 9, 2)
@@ -202,19 +246,27 @@ function pose(page, action) {
   } else {
     pen.drawImage(sheet, action === 'glance' ? 19 : 0, 0, 19, 18, 0, 0, 19, 18)
   }
-  if (action === 'work' || action === 'glance') props[page]?.()
+  if (waving && page !== 'missing') greet(page, action === 'raised')
+  if (action === 'work' || action === 'glance' || (waving && page !== 'pics')) props[page]?.()
   return pen.getImageData(0, 0, canvas.width, canvas.height)
 }
 
 // A short upward pixel dissolve keeps shared pixels still. Start from the
 // displayed frame even when another link is clicked halfway through.
 let current, target, started, action = 'work'
+let waveStart = -Infinity
+
+export function wave() {
+  waveStart = performance.now()
+  settleScene()
+}
 const order = Float32Array.from({ length: canvas.width * canvas.height }, (_, i) =>
   .55 * Math.random() + .45 * (1 - Math.floor(i / canvas.width) / canvas.height))
 
 export function setScene(page) {
   if (scene.dataset.page === page) return
   scene.dataset.page = page
+  waveStart = -Infinity
   if (!sheet.naturalWidth) return
   action = 'work'
   scene.removeAttribute('data-resting')
@@ -231,6 +283,9 @@ export function settleScene() {
 }
 
 function activity(glancing, idle) {
+  const sinceWave = performance.now() - waveStart
+  if (sinceWave < 1550) return reduced.matches || Math.floor(sinceWave / 210) % 2 ? 'raised' : 'wave'
+  if (scene.dataset.page === 'missing') return 'work'
   if (idle < 60) return glancing ? 'glance' : 'work'
   if (idle < 60.3) return 'closing'
   if (idle < 60.7) return 'closed'
@@ -240,7 +295,11 @@ function activity(glancing, idle) {
 }
 
 export function drawStudent(glancing, idle) {
-  if (!current) return
+  if (!current) {
+    action = activity(glancing, idle)
+    scene.toggleAttribute('data-resting', idle >= 60 && scene.dataset.page !== 'missing')
+    return
+  }
   if (target) {
     const progress = (performance.now() - started) / 340
     if (progress >= 1 || reduced.matches) return settleScene()
@@ -255,7 +314,7 @@ export function drawStudent(glancing, idle) {
   const next = activity(glancing, idle)
   if (next !== action) {
     action = next
-    scene.toggleAttribute('data-resting', idle >= 60)
+    scene.toggleAttribute('data-resting', idle >= 60 && scene.dataset.page !== 'missing')
     target = pose(scene.dataset.page, action)
     settleScene()
   }

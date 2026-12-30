@@ -58,7 +58,7 @@
   </div>
   <a class="skip" href="#navigation">Skip to navigation</a>
 
-  <div class="landscape" aria-hidden="true">
+  <div class="landscape">
     <div class="panorama">
       <picture>
         <source media="(max-width: 54rem)" srcset="/assets/art/mobile-sunset.png">
@@ -69,20 +69,22 @@
         <img class="night" src="/assets/art/moonrise.png" width="640" height="122" alt="">
       </picture>
       <span class="student"><canvas width="64" height="32"></canvas></span>
-      <canvas id="weather" width="640" height="122"></canvas>
+      <canvas id="weather" width="640" height="122" role="group" tabindex="0" aria-label="Interactive lakeside. Press T for the tree, L to catch a leaf, W to wave, S for stars or R for ripples." aria-keyshortcuts="t l w s r"></canvas>
     </div>
   </div>
 
   <main>
     <section id="intro" aria-labelledby="name">
       <div class="signature">
-        <h1 id="name">Steven Mai</h1>
+        <h1 id="name"><button type="button" id="portrait-toggle">Steven Mai</button></h1>
         <button class="coin-btn" type="button" aria-label="Change season">
           <span class="coin" aria-hidden="true">
             <i class="pixel heads"></i><i class="pixel tails"></i>
           </span>
         </button>
         <span id="season-hint" aria-hidden="true"></span>
+        <canvas id="portrait" width="18" height="20" role="img" aria-label="Steven in a dark beanie" hidden></canvas>
+        <canvas id="keepsake" width="12" height="12" role="img" aria-label="A leaf from the tree" hidden></canvas>
       </div>
       <p class="where">
         <i class="pixel pin" aria-hidden="true"></i>Atlanta, GA <span>·</span>
@@ -296,11 +298,54 @@
         <a href="/contact">contact</a>
       </span>
     </nav>
-    <button id="theme-toggle" type="button" aria-label="Toggle color theme">
-      <i class="pixel moon" aria-hidden="true"></i><i class="pixel sun" aria-hidden="true"></i>
-    </button>
+    <div class="scene-controls">
+      <button id="egg-toggle" type="button" aria-label="Easter eggs" aria-haspopup="dialog" aria-controls="field-guide" title="Easter eggs">
+        <svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#713c32" d="M6 1h4v1h1v1h1v2h1v2h1v5h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2V7h1V5h1V3h1V2h1z"/>
+          <path fill="#efb358" d="M6 2h4v1h1v2h1v2h1v5h-2v1H5v-1H3V7h1V5h1V3h1z"/>
+          <path fill="#fff1ba" d="M6 2h3v1h1v2h1v2h1v4h-2v1H5v-1H3V7h1V5h1V3h1z"/>
+          <path fill="#d05531" d="M4 6h2v1h1v1h2V7h1V6h2v2h-1v1h-1v1H6V9H5V8H4zM7 4h2v2H7zM4 10h1v1H4zm7 0h1v1h-1z"/>
+        </svg>
+      </button>
+      <button id="theme-toggle" type="button" aria-label="Toggle color theme">
+        <i class="pixel moon" aria-hidden="true"></i><i class="pixel sun" aria-hidden="true"></i>
+      </button>
+    </div>
   </footer>
 
+  <dialog id="field-guide" aria-labelledby="guide-title">
+    <form method="dialog" class="dialog-title">
+      <h2 id="guide-title">Easter eggs</h2>
+      <button aria-label="Close guide" autofocus>×</button>
+    </form>
+    <p id="found-count"></p>
+    <ul>
+      <li data-egg="tree">Shake the tree with a tap.</li>
+      <li data-egg="leaf">Catch a falling leaf to keep by my name.</li>
+      <li data-egg="wave">Say hi to the student under the tree.</li>
+      <li data-egg="ripples">Tap the lake to make ripples.</li>
+      <li data-egg="stars">In dark mode, connect the stars.</li>
+      <li data-egg="portrait">Tap my name five times for a portrait.</li>
+      <li data-egg="midnight">Visit home between midnight and 5 am in Atlanta. I’ll be asleep.</li>
+      <li data-egg="cat">Stay by the laptop for the cat’s second visit.</li>
+      <li data-egg="fishing">Tap the lake five times in a row to go fishing.</li>
+      <li data-egg="map">Take a wrong turn. Try a <a href="/lost">missing page</a>.</li>
+    </ul>
+    <details>
+      <summary>Keyboard controls</summary>
+      Focus the landscape. Press T for the tree, L for a leaf, W to wave, S for stars, or R for the lake. Press R five times to fish.
+    </details>
+  </dialog>
+  <dialog id="fishing" aria-labelledby="fish-title">
+    <form method="dialog" class="dialog-title">
+      <h2 id="fish-title">Gone fishing</h2>
+      <button aria-label="Stop fishing">×</button>
+    </form>
+    <canvas width="160" height="66" aria-hidden="true"></canvas>
+    <p id="fish-score"></p>
+    <p id="fish-status" role="status"></p>
+    <button class="link" id="cast" type="button">Cast line</button>
+  </dialog>
   <dialog id="download" aria-labelledby="download-title">
     <form method="dialog">
       <h2 id="download-title"><i class="pixel resume" aria-hidden="true"></i>Download my resume?</h2>

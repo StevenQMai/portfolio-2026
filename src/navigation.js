@@ -99,10 +99,11 @@ export function initNavigation() {
   document.addEventListener('click', event => {
     if (!nav.contains(event.target)) closeMore()
     const link = event.target.closest('a')
-    if (!link || !links.some(a => a.pathname === link.pathname) || link.hash ||
+    if (!link || (!links.some(a => a.pathname === link.pathname) && link.pathname !== '/lost') || link.hash ||
       link.origin !== location.origin || event.ctrlKey || event.metaKey ||
       event.shiftKey || event.altKey || link.target || event.defaultPrevented) return
     event.preventDefault()
+    link.closest('dialog')?.close()
     navigate(link.pathname)
   })
   window.addEventListener('popstate', () => showPage())
