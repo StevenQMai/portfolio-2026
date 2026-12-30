@@ -934,6 +934,10 @@ canvas.shade { z-index: 0; pointer-events: none; }
   height: calc(84 * var(--u));
   width: calc(100% + var(--u));
 }
+.bed .bed-underlay {
+  left: calc(-4 * var(--u));
+  width: calc(var(--frame-width) * var(--u));
+}
 .bed { --h: 36; }
 .drapes button, .bed button { position: absolute; touch-action: none; user-select: none; cursor: grab; }
 .drapes button:active, .bed button:active { cursor: grabbing; }

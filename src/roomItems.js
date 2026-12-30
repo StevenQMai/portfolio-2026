@@ -439,7 +439,9 @@ export function initRoomItems(themeCanvas) {
     }
     if (sheet) {
       blanket.prepare(sheet, bedWidth)
-      surface(underlay, bedWidth + 1, 84, (_, night, pen) => {
+      const frameWidth = sheet.themes[0].base.width
+      bed.style.setProperty('--frame-width', frameWidth)
+      surface(underlay, frameWidth, 84, (_, night, pen) => {
         pen.drawImage(sheet.themes[Number(night)].base, 0, 0)
       })
       catDirty = true
