@@ -454,44 +454,134 @@ dialog button:first-of-type { margin-right: 1rem; }
 #clear-pics { top: .75rem; right: .75rem; min-height: 44px; }
 #clear-pics:hover { color: var(--accent); }
 
-/* Photo album */
-.gallery {
+/* Through the student's camera */
+body:has(#pics:not([hidden])) .landscape {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0;
+}
+/* Give the zoomed lake room to spill below the banner without moving main.
+   The outer edge fades into the paper just above the navigation. */
+.landscape.travelling {
+  position: relative;
+  z-index: 2;
+  padding-bottom: var(--spill);
+  margin-bottom: calc(-1 * var(--spill));
+  mask-image: linear-gradient(black 62%, transparent 100%);
+}
+.travelling #weather { pointer-events: none; }
+/* The outgoing section stays in place until its crossfade ends. */
+main > section[hidden].departing {
+  display: block !important;
+  position: fixed;
+  inset: var(--previous-bounds);
+  pointer-events: none;
+}
+#pics.departing { z-index: 3; }
+body:has(#pics:not([hidden])) main {
+  width: min(60rem, 100% - 2 * var(--gutter));
+  padding-block: 1.25rem .25rem;
+}
+#pics { text-align: center; touch-action: pan-y pinch-zoom; }
+.finder {
+  position: relative;
+  margin: auto;
+  height: clamp(12rem, 100svh - 17rem, 37rem);
+  width: min(100%, 116svh, max(24rem, 200svh - 34rem));
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(.6rem, 2.4vw, 1.8rem);
-  margin-top: 1.8rem;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
 }
-.gallery button {
-  min-width: 0;
-  font-size: .92em;
-  color: var(--quiet);
-  overflow-wrap: anywhere;
+.exposure { position: absolute; inset: 0; }
+.exposure :is(canvas, img) { width: 100%; height: 100%; display: block; object-fit: contain; }
+.exposure canvas { image-rendering: pixelated; object-fit: cover; object-position: 54% 50%; }
+.finder::after, .reticle {
+  content: "";
+  position: absolute;
+  inset: 4.5% 3.5%;
+  --mark: linear-gradient(currentColor 0 0);
+  --length: clamp(16px, 2.2vw, 30px);
+  background:
+    var(--mark) left top, var(--mark) right top, var(--mark) right bottom, var(--mark) left bottom,
+    var(--mark) left top, var(--mark) right top, var(--mark) right bottom, var(--mark) left bottom;
+  background-size: var(--length) 3px, var(--length) 3px, var(--length) 3px, var(--length) 3px,
+    3px var(--length), 3px var(--length), 3px var(--length), 3px var(--length);
+  background-repeat: no-repeat;
+  color: #fff6d9;
+  filter: drop-shadow(1px 1px 1px #19182499);
+  pointer-events: none;
 }
-.gallery img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: .6rem;
-  border: .45rem solid var(--inset);
-  outline: 1px solid var(--line);
-  transition: transform .2s var(--ease);
+.finder:has(img:not([hidden]))::after { color: var(--quiet); opacity: .65; filter: none; }
+.finder .reticle { inset: 37% 39%; --length: 10px; opacity: .77; }
+.focus-mark {
+  position: relative;
+  color: #fff6d9;
+  text-shadow: 1px 1px 2px #161829;
+  font: 24px/1 monospace;
 }
-.gallery button:hover img { transform: translateY(-3px) rotate(-1deg); }
-.gallery button:hover { color: var(--accent); }
-.gallery button[aria-busy] { cursor: progress; opacity: .7; }
+.camera-controls {
+  display: grid;
+  grid-template-columns: 1fr 48px 64px 48px 1fr;
+  align-items: center;
+  width: min(100%, 31rem);
+  margin: clamp(.9rem, 3svh, 2rem) auto .45rem;
+}
+.readout { color: var(--quiet); font: 14px/1.4 ui-monospace, monospace; letter-spacing: .06em; }
+.counter-window {
+  display: inline-block;
+  vertical-align: bottom;
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: bold;
+}
+#frame-number { display: block; }
+.counter-window [aria-hidden] { position: absolute; inset: 0; }
+.step { font-size: 1.6rem; height: 48px; }
+.step:hover { color: var(--accent); }
+#shutter {
+  justify-self: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #cf5035;
+  box-shadow: inset 0 0 0 5px var(--paper), inset 0 -8px 0 #973626;
+  transition: transform .12s;
+}
+#shutter:hover { transform: scale(1.05); }
+#shutter:active { transform: scale(.92); }
+.camera-hint { color: var(--quiet); font-size: .95rem; }
+@media (max-width: 38rem) {
+  .camera-controls { grid-template-columns: 1fr 40px 56px 40px 1fr; }
+  .readout { font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  .finder { height: clamp(12rem, 100svh - 17rem, 125vw); }
+  .camera-hint { font-size: .86rem; }
+}
+@media (max-height: 32rem) {
+  .finder { height: max(8rem, 100svh - 12rem); width: min(100%, max(16rem, 200svh - 24rem)); }
+  .camera-hint { display: none; }
+  body:has(#pics:not([hidden])) main { padding-block: .25rem; }
+  .camera-controls { margin: .4rem auto 0; }
+}
 #photos { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
 #photos img {
   position: absolute;
   inset: 0 auto auto 0;
   max-width: var(--cap);
   max-height: var(--cap);
-  outline: 3px solid var(--paper);
+  background: #fffaf0;
+  padding: 9px 9px 29px;
+  border: 1px solid #352f2426;
   box-shadow: 0 4px 12px #15141023;
   cursor: grab;
   touch-action: none;
   user-select: none;
   pointer-events: auto;
 }
+#photos img.print-lake { image-rendering: pixelated; }
 #photos img:focus-visible { outline: 3px solid var(--accent); }
 #photos img:active { cursor: grabbing; }
 
@@ -571,9 +661,6 @@ dialog button:first-of-type { margin-right: 1rem; }
   dt { margin-top: .9rem; }
   #experience header, #education header { display: block; }
   article header span { display: block; margin-top: .5rem; }
-  .gallery { grid-template-columns: 1fr; gap: 1rem; }
-  .gallery button { display: flex; align-items: center; gap: 1rem; }
-  .gallery img { width: 4.75rem; margin: 0; aspect-ratio: 1; object-fit: cover; object-position: top; }
   .bio { line-height: 1.66; }
 }
 @media (max-width: 23.3rem) {
@@ -743,4 +830,167 @@ dialog button:first-of-type { margin-right: 1rem; }
   .scene-controls button { width: 32px; }
   nav { font-size: .86rem; grid-template-columns: .9fr 1fr 1.25fr 1.45fr; }
   footer { gap: .15rem; }
+}
+
+/* The room fills the space above the nav. Each composition extends past
+   the furniture on both sides to absorb changes in viewport proportions. */
+body:has(#pics:not([hidden]) #room:not([hidden])) main {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  min-height: max(15rem, 27vw);
+  position: relative;
+}
+#pics:not([hidden]):has(#room:not([hidden])) {
+  position: absolute;
+  inset: 0;
+}
+#room {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.room-scene {
+  container-type: size;
+  flex: 1;
+  overflow: clip;
+}
+.bedroom {
+  position: relative;
+  left: 50%;
+  translate: -50% 0;
+  width: calc(var(--width) * var(--u));
+  height: calc(var(--height) * var(--u));
+  isolation: isolate;
+}
+.bedroom::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: calc(var(--bleed) * var(--u));
+  height: 100%;
+  image-rendering: pixelated;
+  background: var(--day) center / 100% 100%;
+  pointer-events: none;
+}
+[data-theme="dark"] .bedroom::before { background-image: var(--night); }
+.bedroom > * {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  image-rendering: pixelated;
+}
+#room-window { z-index: -1; }
+#room-monitor canvas, .print canvas { width: 100%; height: 100%; display: block; }
+#listen {
+  color: #fff5da; font-size: calc(10 * var(--u)); text-shadow: 0 1px 3px #271421;
+}
+#listen[aria-pressed="true"] { color: #ffe272; }
+.desk-keys {
+  background: #fffcd2;
+  box-shadow: 0 0 4px 1px #fffab2, calc(9 * var(--u)) calc(2 * var(--u)) #ffa551, calc(15 * var(--u)) 0 #fff8b5;
+  animation: keystrokes 3s steps(8) infinite alternate;
+}
+@keyframes keystrokes { to { translate: calc(24 * var(--u)); } }
+.room-note { color: #653725; font: italic calc(4 * var(--u))/1.24 Georgia, serif; }
+.cat-nap {
+  font: 700 calc(6 * var(--u)) monospace;
+  color: #fff2bd; text-shadow: 1px 1px #542c24;
+  animation: doze 4s steps(6) infinite;
+}
+@keyframes doze { 0%,100% {opacity:0} 35% {opacity:1} 100% {translate: 50% -100%} }
+.print {
+  background: #fff5dc;
+  padding: calc(2 * var(--u)) calc(2 * var(--u)) calc(5 * var(--u));
+  transform: rotate(var(--tilt, 0deg));
+  box-shadow: var(--u) var(--u) #30132655;
+  transition: scale .24s, transform .24s;
+}
+.board { --tilt: -7deg; }
+.board::after {
+  content: ""; position: absolute; left: 46%; top: -2%; width: 11%; aspect-ratio: 1;
+  background: #c44729; box-shadow: 0 var(--u) #702938;
+}
+.desk { --tilt: 8deg; }
+.mirror { --tilt: 9deg; }
+.framed { padding: 0; box-shadow: none; }
+.print:is(:hover,:focus-visible) { scale: 1.36; transform: rotate(0); z-index: 1; outline: 2px solid #ffe3a0; }
+.mirror:is(:hover,:focus-visible) { transform-origin: right; }
+#room .camera-hint { margin-top: .4rem; }
+body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
+
+/* One unit per artwork pixel, with the outermost photos always in view. */
+.bedroom {
+  --u: min(100cqh / 240, 100cqw / 432);
+  --width: 480; --height: 240; --bleed: 920;
+  --day: url('/assets/art/room-wide.webp');
+  --night: url('/assets/art/room-wide-night.webp');
+}
+#room-window { --x: 157; --y: 30; --w: 176; --h: 95; }
+#room-clock { --x: 356; --y: 45; --w: 25; --h: 25; }
+#room-monitor { --x: 69; --y: 108; --w: 62; --h: 32; }
+#listen { --x: 165; --y: 124; --w: 20; --h: 27; }
+.desk-keys { --x: 75; --y: 151; --w: 2; --h: 1; }
+.room-note { --x: 114; --y: 55; --w: 19; --h: 16; }
+.cat-nap { --x: 387; --y: 136; --w: 6; --h: 8; }
+.board { --x: 84; --y: 47; --w: 28; --h: 38; }
+.desk { --x: 137; --y: 117; --w: 25; --h: 34; }
+.mirror { --x: 407; --y: 83; --w: 38; --h: 30; }
+.framed { --x: 352; --y: 89; --w: 36; --h: 24; }
+
+@container (aspect-ratio < 17/10) {
+  .bedroom {
+    --u: min(100cqh / 266, 100cqw / 306);
+    --width: 336; --height: 266; --bleed: 512;
+    --day: url('/assets/art/room-mid.webp');
+    --night: url('/assets/art/room-mid-night.webp');
+  }
+  #room-window { --x: 101; --y: 24; --w: 134; --h: 76; }
+  #room-clock { --x: 249; --y: 44; --w: 21; --h: 21; }
+  #room-monitor { --x: 37; --y: 126; }
+  #listen { --x: 108; --y: 107; }
+  .desk-keys { --x: 43; --y: 168; }
+  .room-note { --x: 57; --y: 50; }
+  .cat-nap { --x: 240; --y: 155; }
+  .board { --x: 27; --y: 42; }
+  .desk { --x: 108; --y: 134; }
+  .mirror { --x: 278; --y: 80; }
+  .framed { --x: 175; --y: 127; }
+}
+
+@container (aspect-ratio < 1/1) {
+  .bedroom {
+    --u: min(100cqh / 330, 100cqw / 192);
+    --width: 216; --height: 330; --bleed: 392;
+    --day: url('/assets/art/room-tall.webp');
+    --night: url('/assets/art/room-tall-night.webp');
+  }
+  #room-window { --x: 28; --y: 25; --w: 160; --h: 86; }
+  #room-clock { --x: 106; --y: 129; --w: 19; --h: 19; }
+  #room-monitor { --x: 34; --y: 200; }
+  #listen { --x: 106; --y: 254; }
+  .desk-keys { --x: 40; --y: 242; }
+  .room-note { --x: 55; --y: 151; }
+  .cat-nap { --x: 182; --y: 223; }
+  .board { --x: 25; --y: 143; }
+  .desk { --x: 106; --y: 206; }
+  .mirror { --x: 150; --y: 173; }
+  .framed { --x: 97; --y: 163; }
+}
+
+#viewer { position: relative; }
+#back-room { display: block; font-size: 1rem; min-height: 40px; margin-inline: auto; color: var(--quiet); }
+#back-room:hover { color: var(--accent); }
+#viewer .finder { height: min(125vw, clamp(9rem, 100svh - 19rem, 37rem)); }
+@media (max-height: 32rem) {
+  #viewer .finder { height: max(8rem, 100svh - 13rem); }
+}
+.house-light {
+  position: absolute; left: 14.25%; top: 49.5%; width: 2.7%; height: 2.8%;
+  opacity: 0; background: linear-gradient(90deg,#ffe49a 40%,transparent 40% 55%,#ffdf78 55%);
+  box-shadow: 0 0 8px 2px #ffaf37; pointer-events: none;
 }

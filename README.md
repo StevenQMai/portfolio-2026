@@ -29,3 +29,11 @@ The build generates entry pages for `/`, `/experience`, `/projects`, `/education
 - Source Serif 4 and the color, motion, spacing, and texture settings live in `styles.css`. The time uses `America/New_York`. The theme follows the operating system until the visitor saves a preference.
 - See [landscape prompts](docs/art.md) for the illustrated backgrounds. Each PNG shares a 640 × 122 grid with the ambient canvas. Map any new overlays to the same grid in `src/landscape.js`. The figure, cat, and icon strips in `assets/art/` use 19 × 18, 30 × 16, and 16 × 16 frames respectively.
 - Select the coin to flip it. On the pics page, drop a photo and drag it, or focus it and use the arrow keys. Escape clears the scene. With reduced motion enabled, photos appear without falling.
+
+### Pics room
+
+The room uses three pairs of pixel backgrounds in `assets/art/room-*.webp`. In `styles.css`, room coordinates start at the top left of the central 480 × 240, 336 × 266 or 216 × 330 area. The extra artwork on each side fills wider screens. Keep the window transparent so the seasonal landscape can show through.
+
+The wall clock uses Atlanta time. The monitor displays StevenQMai’s public GitHub contributions. The Vercel function in `api/activity.js` refreshes them with a six-hour shared cache. Static hosting and offline previews use `src/activity.json`.
+
+The headphones are silent by default. To enable opt-in listening, set `VITE_LISTEN_ALONG_URL` to a public HTTPS audio stream you have permission to share and rebuild. The URL is visible to visitors. Keep tokens and private account links out of it.

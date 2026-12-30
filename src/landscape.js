@@ -1,3 +1,4 @@
+import { windowView } from './room.js'
 import { initSeasons, leafColors } from './seasons.js'
 import { watchWeather } from './weather.js'
 import { atmosphere } from './atmosphere.js'
@@ -132,6 +133,7 @@ function draw(t, visitTime = t) {
   if (visitor(ctx, visitTime, night, page !== 'pics' && page !== 'missing')) found('cat')
   eggs.paint(leafColors(panorama.dataset.season, night))
   atmosphere(dot, t, night, weather)
+  if (page === 'pics') windowView(canvas)
 }
 
 export function initLandscape() {

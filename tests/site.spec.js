@@ -17,6 +17,7 @@ test('all static entries are present, including the original files', async ({ re
   for (const path of paths) {
     const local = await readFile('dist' + path + '/index.html', 'utf8')
     expect(local).toContain('<section id="' + (path.slice(1) || 'intro') + '"')
+    if (path === '/pics') expect(local).toContain('<title>Pics · Steven Mai</title>')
     const response = await request.get(path)
     expect(response.ok()).toBeTruthy()
   }
@@ -85,6 +86,12 @@ for (const colorScheme of ['light','dark']) {
         expect(info.scroll, note).toBe(0)
         expect(info.navGap, note).toBeGreaterThan(1)
         expect(info.markerOffset, note).toBeLessThan(2)
+        if (path === '/pics') {
+          expect(info.excess, note).toBeLessThanOrEqual(1)
+          for (const print of await page.locator('.print').all()) {
+            await expect(print).toBeInViewport({ ratio: .99 })
+          }
+        }
         if (path === '/') {
           expect(info.excess, note).toBeLessThanOrEqual(1)
           expect(info.tree).toBeGreaterThan(0)
@@ -203,7 +210,8 @@ test('narrow touch navigation, photo selection and theme', async ({ browser }) =
   await expect(page.locator('#experience')).toBeVisible()
   await page.locator('#more').tap()
   await page.locator('nav a[href="/pics"]').tap()
-  await page.locator('.gallery button').first().tap()
+  await page.locator('.print').first().tap()
+  await page.locator('#shutter').tap()
   await expect(page.locator('#photos img')).toBeVisible()
   await page.locator('#clear-pics').tap()
   await expect(page.locator('#photos img')).toHaveCount(0)

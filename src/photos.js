@@ -1,3 +1,4 @@
+import { initViewfinder } from './viewfinder.js'
 import { notify } from './details.js'
 
 const stage = document.querySelector('#photos')
@@ -11,13 +12,13 @@ let simulation
 // native alt text, keyboard access and crisp rendering at any device pixel ratio.
 function createSimulation({ Engine, Bodies, Body, Composite, Sleeping }) {
   const engine = Engine.create({ enableSleeping: true })
-  const footer = document.querySelector('footer')
+  const controls = document.querySelector('.camera-controls')
   let width, height, walls, frame, lastUpdate
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
 
   function measure() {
     width = document.documentElement.clientWidth
-    height = Math.max(120, innerHeight - footer.offsetHeight)
+    height = Math.max(120, controls.getBoundingClientRect().top - 8)
     if (walls) Composite.remove(engine.world, walls)
     const fixed = { isStatic: true }
     walls = [
@@ -36,7 +37,7 @@ function createSimulation({ Engine, Bodies, Body, Composite, Sleeping }) {
   }
 
   function size(image) {
-    return Math.min(260, width * .5, height * .52, Math.max(image.naturalWidth, image.naturalHeight))
+    return Math.min(260, width * .5, height * .52, image.classList.contains('print-lake') ? 260 : Math.max(image.naturalWidth, image.naturalHeight))
   }
 
   function place(body, x, y) {
@@ -79,7 +80,13 @@ function createSimulation({ Engine, Bodies, Body, Composite, Sleeping }) {
     stage.append(image)
     const w = image.offsetWidth, h = image.offsetHeight
     const x = w / 2 + Math.random() * (width - w)
-    const body = Bodies.rectangle(x, reduced.matches ? height / 2 : -h / 2 - 12, w, h, {
+    if (!reduced.matches) {
+      image.animate([
+        { clipPath: 'inset(100% 0 0)', translate: '0 60%', filter: 'brightness(2)' },
+        { clipPath: 'inset(0 0 0)', translate: '0 0', filter: 'none' }
+      ], { duration: 490, easing: 'ease-out' })
+    }
+    const body = Bodies.rectangle(x, reduced.matches ? height / 2 : height - h / 2 - 28, w, h, {
       restitution: .35, friction: .4, frictionAir: .015, density: .002,
       angle: (Math.random() - .5) * .6
     })
@@ -142,13 +149,14 @@ function createSimulation({ Engine, Bodies, Body, Composite, Sleeping }) {
 
 export function initPhotos() {
   let lastButton
-  async function drop(button) {
+  async function drop(button, src, alt) {
     const request = generation
     lastButton = button
     button.setAttribute('aria-busy', 'true')
     const image = new Image()
-    image.alt = button.querySelector('img').alt
-    image.src = '/assets/pics/' + button.dataset.file
+    image.alt = alt
+    if (src.startsWith('data:')) image.classList.add('print-lake')
+    image.src = src
     try {
       const [{ default: matter }] = await Promise.all([import('matter-js'), image.decode()])
       if (request !== generation) return
@@ -166,11 +174,9 @@ export function initPhotos() {
   }
   function dismiss() {
     clear()
-    lastButton?.focus({ preventScroll: true })
+    if (!document.querySelector('#pics').hidden) lastButton?.focus({ preventScroll: true })
   }
-  for (const button of document.querySelectorAll('.gallery button')) {
-    button.addEventListener('click', () => drop(button))
-  }
+  initViewfinder(drop)
   clearButton.addEventListener('click', dismiss)
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !event.defaultPrevented && photos.size && !document.querySelector('dialog[open]')) dismiss()

@@ -110,6 +110,18 @@ function mailbox() {
 }
 
 function camera() {
+  if (lift > 0) {
+    sprite(7, 8, [' RRr', ' rRRrh', '  Rrhhh', '   rrhh'])
+    sprite(9, 2 + lift, [
+      '  ###      ',
+      ' #aaa## ## ',
+      ' #s###s#sa#',
+      ' #x###s#wt#',
+      ' hh####s#B#',
+      ' hh##hhh## '
+    ])
+    return
+  }
   // Viewfinder at eye level, with both hands around the lens and a hanging strap.
   sprite(6, 2, [
     '     ###      ',
@@ -255,6 +267,7 @@ function pose(page, action) {
 // displayed frame even when another link is clicked halfway through.
 let current, target, started, action = 'work'
 let waveStart = -Infinity
+let lift = 0, cameraStart
 
 export function wave() {
   waveStart = performance.now()
@@ -267,6 +280,8 @@ export function setScene(page) {
   if (scene.dataset.page === page) return
   scene.dataset.page = page
   waveStart = -Infinity
+  cameraStart = performance.now()
+  lift = page === 'pics' && !reduced.matches ? 6 : 0
   if (!sheet.naturalWidth) return
   action = 'work'
   scene.removeAttribute('data-resting')
@@ -301,7 +316,7 @@ export function drawStudent(glancing, idle) {
     return
   }
   if (target) {
-    const progress = (performance.now() - started) / 340
+    const progress = (performance.now() - started) / (scene.dataset.page === 'pics' ? 160 : 340)
     if (progress >= 1 || reduced.matches) return settleScene()
     const pixels = new Uint32Array(current.data.buffer)
     const next = new Uint32Array(target.data.buffer)
@@ -310,6 +325,15 @@ export function drawStudent(glancing, idle) {
     }
     output.putImageData(current, 0, 0)
     return
+  }
+  if (lift) {
+    const elapsed = performance.now() - cameraStart
+    const offset = reduced.matches ? 0 : Math.min(6, Math.max(0, Math.ceil((530 - elapsed) / 55)))
+    if (lift !== offset) {
+      lift = offset
+      target = pose(scene.dataset.page, action)
+      settleScene()
+    }
   }
   const next = activity(glancing, idle)
   if (next !== action) {

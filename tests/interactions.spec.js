@@ -21,11 +21,15 @@ test('external links use original profiles', async ({page,context}) => {
   }
 })
 
-test('gallery thumbnails, original files, keyboard movement and clear', async ({page}) => {
+test('viewfinder, original files, keyboard movement and clear', async ({page}) => {
   await page.goto('/pics')
+  await page.locator('.framed').click()
+  const shutter = page.locator('#shutter')
+  await expect(page.locator('.exposure canvas')).toBeVisible()
   for (const [i,file] of ['beanie.jpg','childhood.jpg','recording_booth.jpg'].entries()) {
-    const thumbnail = page.locator('.gallery button').nth(i)
-    await thumbnail.click()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('#frame-number')).toHaveText('0' + (i + 2))
+    await shutter.click()
     const pic = page.locator('#photos img').first()
     await expect(pic).toHaveAttribute('src', '/assets/pics/' + file)
     const pos = await pic.boundingBox()
@@ -34,7 +38,10 @@ test('gallery thumbnails, original files, keyboard movement and clear', async ({
     await page.locator('#clear-pics').click()
     await expect(page.locator('#photos img')).toHaveCount(0)
   }
-  for (const button of await page.locator('.gallery button').all()) await button.press('Enter')
+  await page.mouse.move(500, 300)
+  await page.mouse.wheel(0, 100)
+  await expect(page.locator('#frame-number')).toHaveText('01')
+  for (let i = 0; i < 3; i++) await shutter.press('Enter')
   await expect(page.locator('#photos img')).toHaveCount(3)
   await page.keyboard.press('Escape')
   await expect(page.locator('#photos img')).toHaveCount(0)
@@ -44,8 +51,9 @@ test('gallery thumbnails, original files, keyboard movement and clear', async ({
 test('physics runs on demand, dropped photo can be dragged, cleared and resized', async ({page}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/pics')
+  await page.locator('.framed').click()
   expect(await page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.includes('matter-')))).toBeFalsy()
-  await page.locator('.gallery button').first().click()
+  await page.locator('#shutter').click()
   const pic = page.locator('#photos img')
   await expect(pic).toBeVisible()
   await expect.poll(async () => (await pic.boundingBox()).y).toBeGreaterThan(330)
@@ -82,7 +90,9 @@ test('project links point to their GitHub repositories', async ({ page, context 
 test('failed image loads are announced and a pending photo does not return after clear', async ({ page }) => {
   await page.route('**/assets/pics/beanie.jpg', route => route.abort())
   await page.goto('/pics')
-  await page.locator('.gallery button').first().click()
+  await page.locator('.framed').click()
+  await page.locator('#next-photo').click()
+  await page.locator('#shutter').click()
   await expect(page.locator('#notice')).toContainText('Couldn’t load')
   let release
   const hold = new Promise(resolve => { release = resolve })
@@ -90,13 +100,80 @@ test('failed image loads are announced and a pending photo does not return after
     await hold
     await route.continue()
   })
-  await page.locator('.gallery button').last().click()
+  await page.locator('#prev-photo').click()
+  await page.locator('#shutter').click()
   await expect(page.locator('#photos img')).toHaveCount(1)
   const pending = page.waitForRequest('**/assets/pics/childhood.jpg')
-  await page.locator('[data-file="childhood.jpg"]').press('Enter')
+  await page.locator('#next-photo').click()
+  await page.locator('#next-photo').click()
+  await page.locator('#shutter').press('Enter')
   await pending
   await page.locator('#clear-pics').click()
   release()
   await expect(page.locator('[aria-busy]')).toHaveCount(0)
   await expect(page.locator('#photos img')).toHaveCount(0)
+})
+
+test('room previews load and each photo returns to its own position', async ({ page }) => {
+  await page.goto('/pics')
+  await expect(page.locator('#room')).toBeVisible()
+  await expect(page.locator('#viewer')).toBeHidden()
+  await expect(page.locator('#room-clock')).toHaveAttribute('aria-label', /in Atlanta/)
+  for (const print of await page.locator('.print').all()) {
+    const index = Number(await print.getAttribute('data-frame'))
+    await expect.poll(() => print.locator('canvas').evaluate(el =>
+      el.getContext('2d').getImageData(0, 0, el.width, el.height).data.some(Boolean)
+    )).toBe(true)
+    await print.click()
+    await expect(page.locator('#frame-number')).toHaveText('0' + (index + 1))
+    await page.keyboard.press('Escape')
+    await expect(print).toBeFocused()
+  }
+  await page.locator('.board').click()
+  await page.keyboard.press('ArrowRight')
+  await page.locator('#back-room').click()
+  await expect(page.locator('.desk')).toBeFocused()
+  const framed = () => page.locator('.framed canvas').evaluate(canvas => canvas.toDataURL())
+  const before = await framed()
+  await page.locator('#theme-toggle').click()
+  await expect.poll(framed).not.toBe(before)
+})
+
+test('the house pan, photo pickup and return settle without leaving overlays', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#intro')
+  await page.locator('nav a[href="/pics"]').click()
+  await expect(page.locator('.house-light')).toBeAttached()
+  await expect(page.locator('#pics')).toHaveCSS('opacity', '1')
+  await page.locator('.mirror').click()
+  await expect(page.locator('.exposure img')).toHaveAttribute('alt', /yellow foam finger/)
+  await page.locator('#back-room').click()
+  await expect(page.locator('.mirror')).toBeFocused()
+  await expect(page.locator('body > canvas')).toHaveCount(0)
+  await page.locator('nav a[href="/"]').click()
+  await expect(page.locator('.landscape')).toHaveCSS('opacity', '1')
+})
+
+test('the house zoom extends beyond the banner and cleans up after a reversal', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience')
+  const banner = page.locator('.landscape')
+  const originalHeight = await banner.evaluate(el => el.offsetHeight)
+  await page.locator('nav a[href="/pics"]').click()
+  const midway = await banner.evaluate(el => {
+    for (const animation of el.getAnimations({ subtree: true })) {
+      if (animation.effect.getTiming().iterations !== 1) continue
+      animation.pause()
+      animation.currentTime = animation.effect.getTiming().duration / 2
+    }
+    return { height: el.offsetHeight, mask: getComputedStyle(el).maskImage }
+  })
+  expect(midway.height).toBeGreaterThan(originalHeight * 2)
+  expect(midway.mask).toContain('linear-gradient')
+  await page.locator('nav a[href="/projects"]').click()
+  await expect(page.locator('.travelling, .departing')).toHaveCount(0)
+  expect(await banner.evaluate(el => el.offsetHeight)).toBe(originalHeight)
+  await expect(page.locator('#projects')).toHaveCSS('opacity', '1')
+  await expect(page.locator('#pics')).toBeHidden()
+  await expect(page.locator('main [inert]')).toHaveCount(0)
 })
