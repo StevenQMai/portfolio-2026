@@ -1,6 +1,7 @@
 import snapshot from './activity.json'
 import { streamPlaying } from './sound.js'
 import { leafColors, meadowColors } from './seasons.js'
+import { initRoomItems } from './roomItems.js'
 
 const room = document.querySelector('#room')
 const pics = document.querySelector('#pics')
@@ -274,6 +275,7 @@ export function enterRoom(film, lake, open, current) {
   if (!initialized) {
     initialized = true
     initAudio()
+    initRoomItems(themeCanvas)
     decorate(film, lake, open)
     // Also update when reduced motion pauses the animation clock.
     new MutationObserver(() => {

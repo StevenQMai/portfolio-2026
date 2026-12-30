@@ -39,7 +39,7 @@ test('room window keeps seasonal ground under the tree and open water to the rig
     for (const night of [false, true]) {
       if (night) await page.locator('#theme-toggle').click()
       const palette = meadowColors(seasonAt(date), night).split(' ')
-      const pane = page.locator(night ? '.room-window.night-layer' : '#room-window')
+      const pane = page.locator(night ? '#room-window + .night-layer' : '#room-window')
       await expect.poll(() => pane.evaluate((canvas, colors) => {
         const pen = canvas.getContext('2d')
         function ground(x, y) {

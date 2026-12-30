@@ -244,6 +244,13 @@
         <div class="room-scene">
           <div class="bedroom">
             <canvas id="room-window" class="room-window" width="296" height="158" aria-hidden="true"></canvas>
+            <canvas class="room-window shade" aria-hidden="true"></canvas>
+            <div class="room-window drapes">
+              <canvas aria-hidden="true"></canvas>
+              <button id="blind" aria-label="Lower window blind" aria-pressed="false" title="Pull the blind up or down"></button>
+              <button class="curtain left" aria-label="Draw left curtain" aria-pressed="false" title="Drag the curtain sideways"></button>
+              <button class="curtain right" aria-label="Draw right curtain" aria-pressed="false" title="Drag the curtain sideways"></button>
+            </div>
             <canvas id="room-clock" width="25" height="25" role="img" aria-label="Atlanta time"></canvas>
             <a id="room-monitor" href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" aria-label="Steven’s GitHub activity">
               <canvas width="170" height="86"></canvas>
@@ -251,14 +258,19 @@
             <button id="listen" hidden aria-pressed="false" aria-label="Listen along" title="Listen along">♫</button>
             <div class="desk-keys" aria-hidden="true"></div>
             <span class="room-note" aria-hidden="true">fix bug<br>git push<br>feed cat</span>
-            <span class="cat-nap" aria-hidden="true">z</span>
+            <div class="bed">
+              <canvas aria-hidden="true"></canvas>
+              <button id="blanket" aria-label="Tuck in the cat" aria-pressed="false" title="Drag left to cover the cat, right to uncover"></button>
+              <button id="pet-cat" aria-label="Pet the cat" title="Pet the cat"></button>
+              <span class="cat-nap" aria-hidden="true">z</span>
+            </div>
             <button class="print board" data-frame="1"><canvas width="30" height="40"></canvas></button>
             <button class="print desk" data-frame="2"><canvas width="30" height="40"></canvas></button>
             <button class="print mirror" data-frame="3"><canvas width="40" height="30"></canvas></button>
             <button class="print framed" data-frame="0"><canvas width="36" height="24"></canvas></button>
           </div>
         </div>
-        <p class="camera-hint">Pick a photo to take a closer look.</p>
+        <p class="camera-hint">Drag the curtains, blind or blanket. Tap the cat or pick a photo.</p>
       </div>
       <div id="viewer" hidden>
       <button id="back-room" type="button">← Back to room</button>

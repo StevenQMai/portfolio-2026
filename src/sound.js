@@ -113,7 +113,7 @@ export function cue(action) {
     rustle(now, .38, 700)
   } else {
     const notes = {
-      stars: [69, 76, 78, 81], catch: [62, 69, 74], bite: [69],
+      stars: [69, 76, 78, 81], catch: [62, 69, 74], bite: [69], pet: [57, 64],
       night: [69, 64, 62], day: [62, 64, 69], wave: [64, 69]
     }
     notes[action].forEach((note, i) => key(note, now + i * .19, .023 - .003 * i))

@@ -151,7 +151,8 @@ test('room art, window and lake print fade together and reverse without flashing
     getComputedStyle(el, '::after').opacity,
     ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
   ].map(Number))
-  expect(await opacity()).toEqual([0, 0, 0])
+  const day = Array(6).fill(0)
+  expect(await opacity()).toEqual(day)
   await toggle.click()
   // Seek the actual CSS transitions to the midpoint rather than sleeping.
   await bedroom.evaluate(el => {
@@ -163,12 +164,12 @@ test('room art, window and lake print fade together and reverse without flashing
   })
   for (const value of await opacity()) expect(value).toBeCloseTo(.5, 2)
   await toggle.click()
-  await expect.poll(opacity).toEqual([0, 0, 0])
+  await expect.poll(opacity).toEqual(day)
   await toggle.click()
-  await expect.poll(opacity).toEqual([1, 1, 1])
+  await expect.poll(opacity).toEqual(Array(6).fill(1))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
-  expect(await opacity()).toEqual([0, 0, 0])
+  expect(await opacity()).toEqual(day)
 })
 
 test('room previews load and each photo returns to its own position', async ({ page }) => {
