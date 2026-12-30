@@ -1,3 +1,5 @@
+import { setScene } from './student.js'
+
 const nav = document.querySelector('nav')
 const cat = nav.querySelector('.cat')
 const more = document.querySelector('#more')
@@ -49,6 +51,7 @@ function showPage(push = false, initial = false) {
   const link = links.find(a => a.pathname === path)
   const current = link ? (path.slice(1) || 'intro') : 'missing'
   const page = document.getElementById(current)
+  setScene(current)
   document.title = current === 'intro' ? 'Steven Mai' : page.querySelector('h1').textContent + ' · Steven Mai'
   for (const section of pages) section.hidden = section !== page
   for (const a of links) {

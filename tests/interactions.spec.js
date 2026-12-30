@@ -58,10 +58,15 @@ test('physics runs on demand, dropped photo can be dragged, cleared and resized'
   await expect(pic).toHaveCount(0)
 })
 
-test('project links point to the three public repositories', async ({ page, context }) => {
+test('project links point to their GitHub repositories', async ({ page, context }) => {
   await context.route('https://github.com/**', route => route.fulfill({ status: 200, body: 'Intercepted' }))
   await page.goto('/projects')
-  for (const [i,repo] of ['BuzzBoard','Noted','Buzz-Blitz'].entries()) {
+  const repos = [
+    'Powering-the-Peach-State', 'network_monitor', 'BuzzBoard', 'Noted',
+    'Buzz-Blitz', 'SCOMP-Frequency-Measurement-Peripheral', 'SpendWise'
+  ]
+  await expect(page.locator('#projects article a')).toHaveCount(repos.length)
+  for (const [i, repo] of repos.entries()) {
     const popup = page.waitForEvent('popup')
     await page.locator('#projects article a').nth(i).click()
     const tab = await popup

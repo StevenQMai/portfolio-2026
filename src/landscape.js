@@ -1,3 +1,5 @@
+import { drawStudent, settleScene } from './student.js'
+
 // Draw only the moving pixels. Coordinates match the PNGs, including on phones.
 const canvas = document.querySelector('#weather')
 const ctx = canvas.getContext('2d')
@@ -106,7 +108,7 @@ function draw(t) {
   ripples(t, night)
   leaves(t, night)
   const glance = (t + 6) % 23
-  student.classList.toggle('typing', glance < 1.7 || (glance > 2.1 && glance < 2.7))
+  drawStudent(glance < 1.7 || (glance > 2.1 && glance < 2.7))
 }
 
 export function initLandscape() {
@@ -126,7 +128,7 @@ export function initLandscape() {
   }
   function sync() {
     cancelAnimationFrame(frame)
-    if (!visible || document.hidden) return
+    if (!visible || document.hidden) return settleScene()
     if (reduced.matches || document.documentElement.classList.contains('opening')) draw(0)
     else {
       previous = lastPaint = performance.now()

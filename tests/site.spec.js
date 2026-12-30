@@ -241,3 +241,29 @@ test('theme wipe reverses cleanly and respects reduced motion', async ({ page })
   await expect(wipe).toHaveCount(0)
   await expect(page.locator('.night')).toHaveCSS('opacity', '1')
 })
+
+test('landscape details follow direct links, history and interrupted page changes', async ({ page }) => {
+  const student = page.locator('.student canvas')
+  const frame = () => student.evaluate(el => el.toDataURL())
+  const scenes = new Map()
+  for (const path of [...paths, '/lost']) {
+    await page.goto(path)
+    await expect.poll(() => student.evaluate(el =>
+      el.getContext('2d').getImageData(0, 0, el.width, el.height).data.some(value => value)
+    )).toBe(true)
+    scenes.set(path, await frame())
+  }
+  expect(new Set(scenes.values()).size).toBe(7)
+
+  await page.getByText('Back to the intro').click()
+  expect(await frame()).toBe(scenes.get('/'))
+  await page.goBack()
+  expect(await frame()).toBe(scenes.get('/lost'))
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('nav a[href="/education"]').click()
+  await page.locator('nav a[href="/pics"]').click()
+  await expect.poll(frame).toBe(scenes.get('/pics'))
+  await page.goBack()
+  await expect.poll(frame).toBe(scenes.get('/education'))
+})
