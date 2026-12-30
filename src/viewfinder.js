@@ -178,6 +178,22 @@ function resetCamera() {
 
 reduced.addEventListener('change', resetCamera)
 
+function mobileCamera(bounds, windowX, x, y) {
+  // Centering at 1x would expose the left edge of the artwork. Pan as far
+  // as the image allows, then finish centering as the zoom adds coverage.
+  const pan = bounds.width * .145 - windowX
+  const smooth = t => t * t * (3 - 2 * t)
+  // Sample the curve once so the browser can play it in either direction.
+  return Array.from({ length: 101 }, (_, i) => {
+    const travel = smooth(Math.min(1, i / 36))
+    const zoom = smooth(Math.max(0, (i - 36) / 64))
+    const scale = 12 ** zoom
+    const left = pan * travel + (x - pan) * zoom
+    const down = y * (Math.sqrt(scale) - 1) / (Math.sqrt(12) - 1)
+    return { transform: `translate(${left}px, ${down}px) scale(${scale})` }
+  })
+}
+
 export function cameraTransition(page, previous, outgoing) {
   const entering = page === pics
   // A second navigation can reverse the camera before it reaches the house.
@@ -213,26 +229,19 @@ export function cameraTransition(page, previous, outgoing) {
   const y = Math.max(0, stage * .44 - bounds.top - bounds.height * 62 / 122)
   const halfway = Math.min(y * .76, bounds.height * 1.25)
   panorama.style.transformOrigin = '15.46875% 50.82%'
+  const cropped = windowX < 0
   const timing = {
-    duration: entering ? 1650 : 920, fill: 'backwards',
+    duration: cropped ? (entering ? 2100 : 1600) : (entering ? 1650 : 920), fill: 'backwards',
     direction: entering ? 'normal' : 'reverse', easing: 'ease-in-out'
   }
-  // On cropped banners, pan the house into view before zooming in.
-  // Leave enough artwork to the left of the window to cover the screen.
-  const revealX = Math.min(landscape.clientWidth * .24, bounds.width * .14)
-  const frames = [
+  const frames = cropped ? mobileCamera(bounds, windowX, x, y) : [
     { transform: 'translate(0, 0) scale(1)' },
     { transform: `translate(${x * .8}px, ${halfway * .76}px) scale(2.9)`, offset: .38 },
     { transform: `translate(${x * .97}px, ${halfway}px) scale(3.7)`, offset: .53 },
     { transform: `translate(${x}px, ${(halfway + y) / 2}px) scale(5.1)`, offset: .65 },
     { transform: `translate(${x}px, ${y}px) scale(12)` }
   ]
-  if (windowX < 0) {
-    frames.splice(1, 0, {
-      transform: `translate(${revealX - windowX}px, 0) scale(1.1)`, offset: .23
-    })
-  }
-  const zoom = panorama.animate(frames, timing)
+  const zoom = panorama.animate(frames, cropped ? { ...timing, easing: 'linear' } : timing)
   trip.push(zoom, lamp.animate([
     { opacity: 0 }, { opacity: 0, offset: .42 }, { opacity: 1, offset: .62 }, { opacity: 1 }
   ], timing))
@@ -250,9 +259,9 @@ export function cameraTransition(page, previous, outgoing) {
   }
   // Crossfade at full width so no inset rectangle appears around the room.
   trip.push(landscape.animate([
-    { opacity: 1 }, { opacity: 1, offset: .76 }, { opacity: 0 }
+    { opacity: 1 }, { opacity: 1, offset: cropped ? .88 : .76 }, { opacity: 0 }
   ], timing), pics.animate([
-    { opacity: 0 }, { opacity: 0, offset: .64 }, { opacity: 1, offset: .98 }, { opacity: 1 }
+    { opacity: 0 }, { opacity: 0, offset: cropped ? .8 : .64 }, { opacity: 1, offset: .98 }, { opacity: 1 }
   ], timing))
   if (start > 0) for (const animation of trip) animation.currentTime = start * timing.duration
   zoom.onfinish = () => {

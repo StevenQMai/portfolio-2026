@@ -216,27 +216,45 @@ test('the house pan, photo pickup and return settle without leaving overlays', a
   await expect(page.locator('.landscape')).toHaveCSS('opacity', '1')
 })
 
-test('mobile pans the house into view before the room zoom', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/experience')
-  const panorama = page.locator('.panorama')
-  const original = await panorama.boundingBox()
-  expect(original.x + original.width * 99 / 640).toBeLessThan(0)
-  await page.locator('#more').click()
-  await page.locator('nav a[href="/pics"]').click()
-  await panorama.evaluate(el => {
-    const zoom = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform)
-    zoom.pause()
-    // One third of the elapsed time lands near the .23 keyframe after easing.
-    zoom.currentTime = zoom.effect.getTiming().duration / 3
+for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
+  test(`mobile pans before zooming in both directions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/experience')
+    const panorama = page.locator('.panorama')
+    const original = await panorama.boundingBox()
+    expect(original.x + original.width * 99 / 640).toBeLessThan(0)
+    await page.locator('#more').click()
+    await page.locator('nav a[href="/pics"]').click()
+    for (const entering of [true, false]) {
+      if (!entering) await page.locator('nav a[href="/projects"]').click()
+      const samples = await panorama.evaluate(el => {
+        const zoom = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform)
+        zoom.pause()
+        return Array.from({ length: 101 }, (_, i) => {
+          zoom.currentTime = zoom.effect.getTiming().duration * Math.min(i / 100, .99999)
+          const rect = el.getBoundingClientRect()
+          return { x: rect.left + rect.width * 99 / 640, width: rect.width, left: rect.left, top: rect.top }
+        })
+      })
+      if (!entering) samples.reverse()
+      expect(samples[36].x).toBeGreaterThan(width * .24)
+      expect(samples[100].x).toBeCloseTo(width / 2, 1)
+      for (const [i, frame] of samples.entries()) {
+        expect(frame.left).toBeLessThanOrEqual(0)
+        expect(frame.top).toBeLessThanOrEqual(original.y + .1)
+        if (i <= 36) expect(frame.width).toBeCloseTo(original.width, 1)
+        if (!i) continue
+        const prev = samples[i - 1]
+        expect(frame.x - prev.x).toBeGreaterThanOrEqual(-.01)
+        expect(frame.x - prev.x).toBeLessThan(width * .035)
+        expect(frame.width / prev.width).toBeLessThan(1.065)
+      }
+      await panorama.evaluate(el => el.getAnimations().forEach(a => a.finish()))
+      await expect(page.locator('.travelling')).toHaveCount(0)
+    }
   })
-  const reveal = await panorama.boundingBox()
-  expect(reveal.x).toBeLessThanOrEqual(0)
-  expect(reveal.width).toBeLessThan(original.width * 1.2)
-  expect((await page.locator('.house-light').boundingBox()).x).toBeGreaterThan(40)
-})
-
+}
 test('the house zoom extends beyond the banner and cleans up after a reversal', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/experience')
