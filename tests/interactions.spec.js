@@ -114,6 +114,33 @@ test('failed image loads are announced and a pending photo does not return after
   await expect(page.locator('#photos img')).toHaveCount(0)
 })
 
+test('room art survives failed image requests across layouts and themes', async ({ page }) => {
+  await page.route('**/room-*.webp*', route => route.abort())
+  await page.goto('/pics')
+  const scene = page.locator('.room-scene')
+  for (const [width, expected] of [[800, 920], [520, 512], [300, 392]]) {
+    await scene.evaluate((el, w) => {
+      el.style.flex = 'none'
+      el.style.width = w + 'px'
+      el.style.height = '400px'
+    }, width)
+    const sources = new Set()
+    for (const theme of ['light', 'dark']) {
+      const art = await scene.evaluate(async (el, mode) => {
+        document.documentElement.dataset.theme = mode
+        const background = getComputedStyle(el.querySelector('.bedroom'), '::before').backgroundImage
+        const image = new Image()
+        image.src = background.slice(5, -2)
+        await image.decode()
+        return { width: image.naturalWidth, src: image.src }
+      }, theme)
+      expect(art.width).toBe(expected)
+      sources.add(art.src)
+    }
+    expect(sources.size).toBe(2)
+  }
+})
+
 test('room previews load and each photo returns to its own position', async ({ page }) => {
   await page.goto('/pics')
   await expect(page.locator('#room')).toBeVisible()

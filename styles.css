@@ -923,12 +923,13 @@ body:has(#pics:not([hidden]) #room:not([hidden])) main {
 #room .camera-hint { margin-top: .4rem; }
 body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
 
-/* One unit per artwork pixel, with the outermost photos always in view. */
+/* One unit per artwork pixel, with the outermost photos always in view.
+   Inline the room art so the overlays never wait on a separate background request. */
 .bedroom {
   --u: min(100cqh / 240, 100cqw / 432);
   --width: 480; --height: 240; --bleed: 920;
-  --day: url('/assets/art/room-wide.webp');
-  --night: url('/assets/art/room-wide-night.webp');
+  --day: url('/assets/art/room-wide.webp?inline');
+  --night: url('/assets/art/room-wide-night.webp?inline');
 }
 #room-window { --x: 157; --y: 30; --w: 176; --h: 95; }
 #room-clock { --x: 356; --y: 45; --w: 25; --h: 25; }
@@ -946,8 +947,8 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .bedroom {
     --u: min(100cqh / 266, 100cqw / 306);
     --width: 336; --height: 266; --bleed: 512;
-    --day: url('/assets/art/room-mid.webp');
-    --night: url('/assets/art/room-mid-night.webp');
+    --day: url('/assets/art/room-mid.webp?inline');
+    --night: url('/assets/art/room-mid-night.webp?inline');
   }
   #room-window { --x: 101; --y: 24; --w: 134; --h: 76; }
   #room-clock { --x: 249; --y: 44; --w: 21; --h: 21; }
@@ -966,8 +967,8 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .bedroom {
     --u: min(100cqh / 330, 100cqw / 192);
     --width: 216; --height: 330; --bleed: 392;
-    --day: url('/assets/art/room-tall.webp');
-    --night: url('/assets/art/room-tall-night.webp');
+    --day: url('/assets/art/room-tall.webp?inline');
+    --night: url('/assets/art/room-tall-night.webp?inline');
   }
   #room-window { --x: 28; --y: 25; --w: 160; --h: 86; }
   #room-clock { --x: 106; --y: 129; --w: 19; --h: 19; }
