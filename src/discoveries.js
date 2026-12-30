@@ -187,6 +187,7 @@ export function interactions(canvas, dot, redraw, wave) {
     const water = (x > 311 && y >= 66 && y < 103) || (x > 280 && y >= 67 && y <= 76)
     if (!key) {
       if (student) key = 'w'
+      else if (distance(x, y, [396, 34]) <= (night() ? 15 : 18)) key = 'm'
       else if (hit) key = 'l'
       else if (night() && cancer.some(point => distance(x, y, point) < 6)) key = 's'
       else if (tree && !(night() && x >= 340 && y < 26)) key = 't'
@@ -194,6 +195,11 @@ export function interactions(canvas, dot, redraw, wave) {
       else if (night() && y < 50) key = 's'
     }
     if (key !== 'r') waterTaps = 0
+    if (key === 'm') {
+      found('sun-moon')
+      document.querySelector('#theme-toggle').click()
+      return
+    }
     if (key === 'w') {
       cue('wave')
       found('wave')
@@ -231,7 +237,7 @@ export function interactions(canvas, dot, redraw, wave) {
   })
   canvas.addEventListener('keydown', event => {
     const key = event.key.toLowerCase()
-    if (!['t','l','w','s','r'].includes(key) || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
+    if (!['t','l','w','s','r','m'].includes(key) || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
     event.preventDefault()
     activate(396, key === 's' ? 10 : 75, key)
   })
