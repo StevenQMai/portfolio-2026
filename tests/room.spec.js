@@ -37,6 +37,65 @@ async function geometry(page) {
 
 const clothPixels = page => page.locator('.bed-cloth').first().evaluate(canvas => canvas.toDataURL())
 
+async function settledCloth(page) {
+  let previous = await clothPixels(page)
+  let stable = 0
+  await expect.poll(async () => {
+    const current = await clothPixels(page)
+    stable = current === previous ? stable + 1 : 0
+    previous = current
+    return stable
+  }, { intervals: [60], timeout: 1500 }).toBe(2)
+  return previous
+}
+
+test('a raised hem falls all the way back onto the mattress', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/pics')
+  await waitForBed(page)
+  const { at } = await geometry(page)
+  const top = await edgeAt(page, 30, 'top')
+  const start = at(30, top + 1)
+  const raised = at(30, 11)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(raised.x, raised.y, { steps: 10 })
+  await settledCloth(page)
+  const held = await edgeAt(page, 30, 'top')
+  expect(held).toBeLessThan(14)
+  await page.mouse.up()
+  await settledCloth(page)
+  const resting = await edgeAt(page, 30, 'top')
+  expect(Math.abs(resting - top)).toBeLessThanOrEqual(1)
+
+  // Reproduce a high diagonal pull from the middle of the hanging fabric.
+  await dragArt(page, 55, 54, 12, -10)
+  await settledCloth(page)
+  for (const x of [4, 20, 40, 50, 112]) {
+    expect(await edgeAt(page, x, 'top')).toBeGreaterThanOrEqual(top - 1)
+    expect(await edgeAt(page, x, 'bottom')).toBeGreaterThan(60)
+  }
+})
+
+test('dragging the middle of the quilt moves the fabric without a click toggle', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/pics')
+  await waitForBed(page)
+  const { at } = await geometry(page)
+  const from = at(41, 51)
+  const to = at(45, 37)
+  const before = await edgeAt(page, 41, 'top')
+  await page.mouse.move(from.x, from.y)
+  await expect(page.locator('#blanket')).toHaveCSS('cursor', 'grab')
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await expect.poll(() => edgeAt(page, 45, 'top')).toBeLessThan(before - 6)
+  await page.mouse.up()
+  await settledCloth(page)
+  expect(Math.abs((await edgeAt(page, 45, 'top')) - before)).toBeLessThanOrEqual(1)
+  expect(await edgeAt(page, 110, 'top')).toBeGreaterThan(before - 6)
+})
+
 // Find the top or bottom boundary of painted cloth at an artwork column.
 async function edgeAt(page, x, from) {
   return page.locator('.bed-cloth').first().evaluate((canvas, [x, from]) => {
@@ -180,8 +239,7 @@ test('blanket edges drag directly over and off the cat in every room layout', as
     expect(held.total).toBeGreaterThan(0)
     expect(held.covered).toBe(held.total)
     await page.mouse.up()
-    await page.waitForTimeout(150)
-    const coveredUrl = await clothPixels(page)
+    const coveredUrl = await settledCloth(page)
     await page.waitForTimeout(350)
     expect(await clothPixels(page)).toBe(coveredUrl)
     expect(coveredUrl).not.toBe(startUrl)
@@ -235,7 +293,7 @@ test('a folded blanket survives theme changes, layout resizes and the photo view
   await dragArt(page, 81, 36.5, 81, 18)
   await expect(blanket).toHaveAttribute('aria-pressed', 'true')
   await expect(cat).toBeHidden()
-  const covered = await clothPixels(page)
+  const covered = await settledCloth(page)
 
   await page.locator('#theme-toggle').click()
   await expect(page.locator('.bed-cloth.night-layer')).toHaveCSS('opacity', '1')
@@ -409,4 +467,9 @@ test('phone touch can draw a curtain, pull the blind, drag the blanket and pet t
   await page.locator('#pet-cat').tap()
   await expect(page.locator('.bed')).toHaveClass(/pet/)
   await expect(page.locator('.cat-nap')).toBeHidden()
+
+  // A finger can grab the patterned middle, well away from either hem.
+  const uncoveredTop = await edgeAt(page, 30, 'top')
+  await swipe(at(30, 51), at(30, 64))
+  await expect.poll(() => edgeAt(page, 30, 'top')).toBeGreaterThan(uncoveredTop + 6)
 })
