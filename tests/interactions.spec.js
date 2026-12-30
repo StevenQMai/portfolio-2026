@@ -151,7 +151,9 @@ test('room art, window and lake print fade together and reverse without flashing
     getComputedStyle(el, '::after').opacity,
     ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
   ].map(Number))
-  const day = Array(6).fill(0)
+  // The room pseudo-layer plus day/night copies of the blind, curtains and
+  // three bed layers all cross-fade as one.
+  const day = Array(8).fill(0)
   expect(await opacity()).toEqual(day)
   await toggle.click()
   // Seek the actual CSS transitions to the midpoint rather than sleeping.
@@ -166,7 +168,7 @@ test('room art, window and lake print fade together and reverse without flashing
   await toggle.click()
   await expect.poll(opacity).toEqual(day)
   await toggle.click()
-  await expect.poll(opacity).toEqual(Array(6).fill(1))
+  await expect.poll(opacity).toEqual(Array(8).fill(1))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
   expect(await opacity()).toEqual(day)
@@ -212,6 +214,27 @@ test('the house pan, photo pickup and return settle without leaving overlays', a
   await expect(page.locator('body > canvas')).toHaveCount(0)
   await page.locator('nav a[href="/"]').click()
   await expect(page.locator('.landscape')).toHaveCSS('opacity', '1')
+})
+
+test('mobile pans the house into view before the room zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience')
+  const panorama = page.locator('.panorama')
+  const original = await panorama.boundingBox()
+  expect(original.x + original.width * 99 / 640).toBeLessThan(0)
+  await page.locator('#more').click()
+  await page.locator('nav a[href="/pics"]').click()
+  await panorama.evaluate(el => {
+    const zoom = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform)
+    zoom.pause()
+    // One third of the elapsed time lands near the .23 keyframe after easing.
+    zoom.currentTime = zoom.effect.getTiming().duration / 3
+  })
+  const reveal = await panorama.boundingBox()
+  expect(reveal.x).toBeLessThanOrEqual(0)
+  expect(reveal.width).toBeLessThan(original.width * 1.2)
+  expect((await page.locator('.house-light').boundingBox()).x).toBeGreaterThan(40)
 })
 
 test('the house zoom extends beyond the banner and cleans up after a reversal', async ({ page }) => {

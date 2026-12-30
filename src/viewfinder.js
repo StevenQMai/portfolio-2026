@@ -208,7 +208,8 @@ export function cameraTransition(page, previous, outgoing) {
 
   // Track the window in the original 640 × 122 landscape. Keep the top of
   // the sky in frame even when the phone is much taller than the banner.
-  const x = landscape.clientWidth / 2 - bounds.left - bounds.width * 99 / 640
+  const windowX = bounds.left + bounds.width * 99 / 640
+  const x = landscape.clientWidth / 2 - windowX
   const y = Math.max(0, stage * .44 - bounds.top - bounds.height * 62 / 122)
   const halfway = Math.min(y * .76, bounds.height * 1.25)
   panorama.style.transformOrigin = '15.46875% 50.82%'
@@ -216,13 +217,22 @@ export function cameraTransition(page, previous, outgoing) {
     duration: entering ? 1650 : 920, fill: 'backwards',
     direction: entering ? 'normal' : 'reverse', easing: 'ease-in-out'
   }
-  const zoom = panorama.animate([
+  // On cropped banners, pan the house into view before zooming in.
+  // Leave enough artwork to the left of the window to cover the screen.
+  const revealX = Math.min(landscape.clientWidth * .24, bounds.width * .14)
+  const frames = [
     { transform: 'translate(0, 0) scale(1)' },
     { transform: `translate(${x * .8}px, ${halfway * .76}px) scale(2.9)`, offset: .38 },
     { transform: `translate(${x * .97}px, ${halfway}px) scale(3.7)`, offset: .53 },
     { transform: `translate(${x}px, ${(halfway + y) / 2}px) scale(5.1)`, offset: .65 },
     { transform: `translate(${x}px, ${y}px) scale(12)` }
-  ], timing)
+  ]
+  if (windowX < 0) {
+    frames.splice(1, 0, {
+      transform: `translate(${revealX - windowX}px, 0) scale(1.1)`, offset: .23
+    })
+  }
+  const zoom = panorama.animate(frames, timing)
   trip.push(zoom, lamp.animate([
     { opacity: 0 }, { opacity: 0, offset: .42 }, { opacity: 1, offset: .62 }, { opacity: 1 }
   ], timing))
