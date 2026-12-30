@@ -1,4 +1,5 @@
 import { changeSky } from './landscape.js'
+import { cue } from './sound.js'
 
 const root = document.documentElement
 const toggle = document.querySelector('#theme-toggle')
@@ -51,6 +52,7 @@ function setTheme(theme, persist = true) {
   clearTimeout(changeTimer)
   root.classList.add('changing-theme')
   root.dataset.theme = next
+  if (persist) cue(next === 'dark' ? 'night' : 'day')
   changeTimer = setTimeout(() => root.classList.remove('changing-theme'), 850)
   if (persist) {
     manual = true

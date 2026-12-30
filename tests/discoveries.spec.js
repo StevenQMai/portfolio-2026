@@ -40,6 +40,31 @@ test('touch targets, decorations, guide progress and the wrong turn', async ({ p
   await expect(page.locator('#egg-toggle')).toBeFocused()
 })
 
+test('Cancer lights both legs from the keyboard and a tap near the tree', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/#intro')
+  const sky = page.locator('#weather')
+  const lit = () => sky.evaluate(canvas => [355, 381].every((x, i) => {
+    const pixel = canvas.getContext('2d').getImageData(x, i ? 42 : 37, 1, 1).data
+    return pixel[0] === 255 && pixel[1] === 253
+  }))
+  await sky.press('s')
+  await expect.poll(lit).toBe(true)
+  await page.reload()
+  await expect.poll(lit).toBe(false)
+  const box = await sky.boundingBox()
+  await page.mouse.click(box.x + box.width * 355 / 640, box.y + box.height * 37 / 122)
+  await expect.poll(lit).toBe(true)
+  for (const [x, y] of [[69, 14], [502, 17]]) {
+    await page.mouse.click(box.x + box.width * x / 640, box.y + box.height * y / 122)
+    await expect.poll(lit).toBe(false)
+    await expect.poll(() => sky.evaluate((canvas, [x, y]) =>
+      canvas.getContext('2d').getImageData(x, y, 1, 1).data[1], [x, y])).toBe(253)
+  }
+  await sky.press('s')
+  await expect.poll(lit).toBe(true)
+})
+
 test('fishing requires consecutive splashes and handles early, late and successful reels', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.clock.install()

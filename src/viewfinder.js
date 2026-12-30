@@ -1,3 +1,5 @@
+import { leafColors } from './seasons.js'
+import { cue } from './sound.js'
 import beanie from '../assets/art/beanie.webp'
 import childhood from '../assets/art/childhood.webp'
 import booth from '../assets/art/recording_booth.webp'
@@ -23,32 +25,82 @@ let sequence = 0
 let trip = []
 let lastScroll = -Infinity
 
-// Look across the lake from the right edge of the canopy. Extend the original
-// narrow waterline with broken reflections where the banner fades to paper.
+// Keep the maple and the light on opposite thirds of the wide print.
 function acrossLake() {
   if (pics.hidden) return
   const night = document.documentElement.dataset.theme === 'dark'
   const mode = night ? 'night' : 'day'
   const source = document.querySelector('.season-' + mode) || document.querySelector('.panorama .' + mode)
   if (source.naturalWidth === 0) return
-  pen.fillStyle = night ? '#172f49' : '#567780'
-  pen.fillRect(0, 0, 240, 120)
-  pen.drawImage(source, 269, 0, 240, 68, 0, 0, 240, 68)
-  for (let y = 68; y < 120; y++) {
-    const depth = y - 68
-    const offset = Math.round(Math.sin(y * 15) * depth * .13)
-    pen.globalAlpha = .58 - depth * .006
-    pen.drawImage(source, 269 + offset, 67 - depth, 240, 1, 0, y, 240, 1)
-    // Scatter short horizontal fragments from the original ripples.
-    pen.globalAlpha = .83 - depth * .006
-    for (let x = 0; x < 240; x += 8) {
-      const row = 68 + Math.floor(9 * (.5 + .5 * Math.sin(y * 23 + x * 91)))
-      pen.drawImage(source, 269 + x - offset, row, 8, 1, x, y, 8, 1)
+  const season = landscape.querySelector('.panorama').dataset.season || 'fall'
+  const { width, height } = lake
+  const left = 160
+  const light = 396 - left
+  // Stable grain keeps the wall print, viewfinder and shutter in sync.
+  let seed = 173
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  const water = pen.createLinearGradient(0, 68, 0, height)
+  water.addColorStop(0, night ? '#253e60' : '#799593')
+  water.addColorStop(.55, night ? '#17294c' : '#577889')
+  water.addColorStop(1, night ? '#0b152e' : '#283e55')
+  pen.fillStyle = water
+  pen.fillRect(0, 0, width, height)
+
+  // Reflect the mountains, sky and canopy in progressively broader ripples.
+  for (let y = 68; y < height; y++) {
+    const depth = (y - 68) / (height - 68)
+    const row = Math.floor(67 - depth * 65)
+    for (let x = 0; x < width;) {
+      const length = 3 + Math.floor(random() * (6 + depth * 17))
+      const drift = Math.round((random() - .5) * (3 + depth * 26))
+      pen.globalAlpha = (.72 - depth * .49) * (.6 + random() * .4)
+      pen.drawImage(source, left + x + drift, row, length, 1, x, y, length, 1)
+      pen.globalAlpha = .08 + random() * .22
+      pen.fillStyle = random() < .5 ? '#0a1b35' : night ? '#859ac4' : '#ffdfac'
+      pen.fillRect(x, y, Math.ceil(length * random()), 1)
+      x += length
     }
-    pen.globalAlpha = 1
-    if (y % 3) {
-      pen.fillStyle = night ? '#fff3ca' : '#ffde99'
-      pen.fillRect(126 + offset - y % 5, y, 2 + y % 7, 1)
+    pen.fillStyle = night ? '#fff4ca' : '#ffcf76'
+    for (let i = 0; i < 6; i++) {
+      const offset = (random() + random() - 1) * (14 + 32 * depth)
+      pen.globalAlpha = random() * (1 - depth * .65)
+      pen.fillRect(light + Math.round(offset) - 2, y, 1 + Math.floor(random() * 8), 1)
+    }
+  }
+  pen.globalAlpha = 1
+  // The banner already has a dithered edge below the roots and far shore.
+  pen.drawImage(source, left, 0, width, 122, 0, 0, width, 122)
+
+  if (night) {
+    for (let i = 0; i < 45; i++) {
+      pen.fillStyle = random() < .3 ? '#fff2c9' : '#b2c8ea'
+      pen.fillRect(174 + Math.floor(random() * 175), Math.floor(random() * 26), 1, 1)
+    }
+  } else {
+    pen.fillStyle = '#493746'
+    for (const [x, y] of [[174, 46], [183, 42], [190, 45]]) {
+      pen.fillRect(x, y, 2, 1)
+      pen.fillRect(x + 2, y + 1, 1, 1)
+      pen.fillRect(x + 3, y, 2, 1)
+    }
+  }
+
+  // Near-bank reeds frame the water without obscuring the light trail.
+  const leaves = leafColors(season, night)
+  for (let i = 0; i < 185; i++) {
+    const side = random() < .65 ? 1 : -1
+    const reach = side === 1 ? 142 : 74
+    const distance = Math.floor(random() * reach)
+    const x = side === 1 ? distance : width - 1 - distance
+    const h = Math.floor((1 - distance / reach) * (6 + random() * 21))
+    const lean = (random() - .4) * .6
+    pen.fillStyle = night ? '#090f21' : '#262739'
+    for (let j = 0; j < h; j++) {
+      pen.fillRect(x + Math.round(j * lean), height - 1 - j, j < h / 2 ? 2 : 1, 1)
+    }
+    if (h > 5 && random() < .28) {
+      pen.fillStyle = leaves[i % 3]
+      pen.fillRect(x + Math.round(h * lean), height - h - 2, 2, 3)
     }
   }
   lake.dispatchEvent(new Event('paint'))
@@ -58,7 +110,7 @@ function printLake() {
   const print = document.createElement('canvas')
   print.height = lake.height
   print.width = Math.round(lake.height * finder.clientWidth / finder.clientHeight)
-  const left = Math.round((lake.width - print.width) * .54)
+  const left = Math.round((lake.width - print.width) * .66)
   print.getContext('2d').drawImage(lake, left, 0, print.width, print.height, 0, 0, print.width, print.height)
   return print.toDataURL()
 }
@@ -72,6 +124,7 @@ function focus() {
 }
 
 function show(next) {
+  cue('page')
   lastScroll = -Infinity
   const direction = next < index ? -1 : 1
   const request = ++sequence
@@ -204,6 +257,7 @@ export function initViewfinder(print) {
   document.querySelector('#prev-photo').onclick = () => show(index - 1)
   document.querySelector('#next-photo').onclick = () => show(index + 1)
   shutter.onclick = () => {
+    cue('shutter')
     if (!reduced.matches) finder.animate([{ opacity: .32 }, { opacity: 1 }], { duration: 240 })
     print(shutter, index ? '/assets/pics/' + film[index].file : printLake(), film[index].alt)
   }

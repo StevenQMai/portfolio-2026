@@ -1,5 +1,6 @@
 import { cameraTransition } from './viewfinder.js'
 import { setScene } from './student.js'
+import { cue } from './sound.js'
 
 const nav = document.querySelector('nav')
 const cat = nav.querySelector('.cat')
@@ -53,6 +54,7 @@ function showPage(push = false, initial = false) {
   const current = link ? (path.slice(1) || 'intro') : 'missing'
   const page = document.getElementById(current)
   const previous = pages.find(section => !section.hidden)
+  if (!initial && previous !== page) cue('page')
   const wasPics = previous?.id === 'pics'
   const entering = current === 'pics'
   const changingScene = entering !== wasPics || (initial && entering)

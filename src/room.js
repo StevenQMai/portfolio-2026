@@ -1,4 +1,6 @@
 import snapshot from './activity.json'
+import { streamPlaying } from './sound.js'
+import { leafColors, meadowColors } from './seasons.js'
 
 const room = document.querySelector('#room')
 const pics = document.querySelector('#pics')
@@ -22,7 +24,11 @@ function initAudio() {
   listen.onclick = async () => {
     if (!audio) {
       audio = new Audio(stream)
-      audio.onpause = audio.onended = () => listen.setAttribute('aria-pressed', 'false')
+      audio.onplaying = () => streamPlaying(true)
+      audio.onpause = audio.onended = audio.onerror = () => {
+        streamPlaying(false)
+        listen.setAttribute('aria-pressed', 'false')
+      }
     }
     if (!audio.paused) return audio.pause()
     try {
@@ -80,7 +86,44 @@ const view = pane.cloneNode()
 const landscape = view.getContext('2d')
 let paintedArt, paintedSeason
 
-function paintLake(art, night) {
+// Looking out from the house, the tree stands on a point to the left.
+// The bank curves back toward the house and widens below the window.
+function paintBank(season, night) {
+  const grass = meadowColors(season, night).split(' ').map(hex => '#' + hex)
+  const leaves = leafColors(season, night)
+  const snow = season === 'winter'
+  let seed = 73
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (let y = 76; y < view.height; y++) {
+    const depth = (y - 76) / (view.height - 76)
+    const edge = Math.round(106 + 62 * Math.exp(-(((y - 83) / 11) ** 2))
+      + 235 * depth ** 3 + 4 * Math.sin(y * .51) + random() * 5)
+    landscape.fillStyle = grass[0]
+    landscape.fillRect(0, y, edge + 3, 1)
+    for (let x = 0; x < edge;) {
+      const length = Math.ceil(random() * (4 + 10 * depth))
+      const shade = Math.sin(x * .09 + y * .38) + Math.sin(x * .035 - y * .61)
+      const sun = Math.min(1, (x / edge) ** 3 + depth * .35)
+      const shadow = Math.max(0, 1 - Math.abs(x - 67 + (y - 76) * 2) / 60 - depth * 2)
+      const tone = Math.max(0, Math.floor((snow ? 3 : 1) + sun * 2 + shade * .45 + random() - shadow * 2))
+      landscape.fillStyle = grass[Math.min(5, tone)]
+      landscape.fillRect(x, y, Math.min(length, edge - x), 1)
+      if (random() < .32) {
+        const height = snow ? 1 : 1 + Math.floor(random() * (2 + depth * 4))
+        landscape.fillStyle = grass[Math.min(5, tone + 1)]
+        landscape.fillRect(x, y - height, 1, height)
+        if (height > 2) landscape.fillRect(x + 1, y - 2, 1, 2)
+        if (random() < .16) {
+          landscape.fillStyle = leaves[Math.floor(random() * leaves.length)]
+          landscape.fillRect(x, y - height, 2, 1)
+        }
+      }
+      x += length
+    }
+  }
+}
+
+function paintLake(art, night, season) {
   landscape.fillStyle = night ? '#172c49' : '#668691'
   landscape.fillRect(0, 0, view.width, view.height)
   landscape.drawImage(art, 147, 0, 296, 78, 0, 0, 296, 78)
@@ -101,22 +144,24 @@ function paintLake(art, night) {
     }
   }
   landscape.globalAlpha = 1
+  paintBank(season, night)
 }
 
 export function windowView(weather) {
   if (pics.hidden || room.hidden) return
-  const now = performance.now()
-  if (!reduced.matches && now - lastPaint < 100) return
-  lastPaint = now
+  // Direct visits enter the room before initLandscape selects a season.
+  const season = weather.parentElement.dataset.season
+  if (!season) return
   const mode = document.documentElement.dataset.theme === 'dark' ? 'night' : 'day'
   const art = document.querySelector('.season-' + mode) || document.querySelector('.panorama .' + mode)
   if (art.naturalWidth === 0) return
-  const season = weather.parentElement.dataset.season
+  const now = performance.now()
   if (paintedArt !== art || paintedSeason !== season) {
-    paintLake(art, mode === 'night')
+    paintLake(art, mode === 'night', season)
     paintedArt = art
     paintedSeason = season
-  }
+  } else if (!reduced.matches && now - lastPaint < 100) return
+  lastPaint = now
   glass.drawImage(view, 0, 0)
   glass.drawImage(weather, 147 * weather.width / 640, 0, 296 * weather.width / 640, 95 * weather.height / 122, 0, 0, 296, 95)
   time()
@@ -130,6 +175,7 @@ function decorate(film, lake, open) {
     const paint = () => {
       const canvas = print.querySelector('canvas')
       const pen = canvas.getContext('2d')
+      if (preview === lake) pen.imageSmoothingQuality = 'high'
       const width = preview.naturalWidth || preview.width
       const height = preview.naturalHeight || preview.height
       const scale = Math.max(canvas.width / width, canvas.height / height)

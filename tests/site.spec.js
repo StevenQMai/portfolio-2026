@@ -200,12 +200,14 @@ test('resume tab, download and dismissal', async ({ page }) => {
   await expect(page.locator('#download')).toBeHidden()
 })
 
-test('narrow touch navigation, photo selection and theme', async ({ browser }) => {
+test('narrow touch navigation, photo selection, sound and theme', async ({ browser, baseURL }) => {
   const page = await browser.newPage({
     viewport: { width: 375, height: 667 }, isMobile: true,
     hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce'
   })
-  await page.goto('http://127.0.0.1:4173/')
+  await page.goto(baseURL)
+  await page.locator('#sound-toggle').tap()
+  await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('nav a[href="/experience"]').tap()
   await expect(page.locator('#experience')).toBeVisible()
   await page.locator('#more').tap()

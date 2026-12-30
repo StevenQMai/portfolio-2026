@@ -1,3 +1,6 @@
+import studentSheet from '../assets/art/student.png'
+import { cue } from './sound.js'
+
 // Keep the fishing clock inside the dialog. No timers run after it closes.
 const lake = document.querySelector('#fishing')
 const button = lake.querySelector('#cast')
@@ -7,6 +10,33 @@ const pen = lake.querySelector('canvas').getContext('2d')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const fish = [['bluegill', '#7bc4b1'], ['bass', '#b6cd78'], ['goldfish', '#ffab58']]
 let phase, caught, species, timer, frame
+const student = new Image()
+student.onload = () => {
+  if (lake.open) {
+    cancelAnimationFrame(frame)
+    paint()
+  }
+}
+student.src = studentSheet
+pen.imageSmoothingEnabled = false
+
+function sitOnDock(rect, t) {
+  // Use the original hoodie and profile, replacing the laptop pose below the waist.
+  pen.drawImage(student, 0, 0, 11, 12, 10, 10, 22, 24)
+  pen.drawImage(student, 0, 12, 9, 3, 10, 34, 18, 6)
+  const ink = '#272337'
+  const denim = '#483648'
+  rect(18, 38, 19, 2, ink)
+  for (const [x, y] of [[34, 36], [28, 38]]) {
+    const swing = Math.round(Math.sin(t * 2 + x) * 1.5)
+    rect(x, y, 6, 10, ink)
+    rect(x + 2, y, 2, 8, denim)
+    rect(x + swing, y + 8, 6, 6, ink)
+    rect(x + swing + 2, y + 10, 6, 4, ink)
+    rect(x + swing, y + 13, 8, 1, '#90afac')
+  }
+  rect(26, 36, 10, 2, denim)
+}
 
 function paint(time = 0) {
   const night = document.documentElement.dataset.theme === 'dark'
@@ -38,11 +68,17 @@ function paint(time = 0) {
   for (const x of [2, 13, 24]) rect(x, 43, 3, 15, '#352c36')
   rect(0, 41, 29, 5, '#573637')
   rect(0, 40, 29, 2, '#d49868')
-  for (let i = 0; i < 54; i++) rect(21 + i, 40 - i + i * i * .008, 2, 2, night ? '#d39564' : '#422d32')
+  const seated = student.naturalWidth > 0
+  if (seated) sitOnDock(rect, t)
+  for (let x = 29; x <= 75; x++) {
+    const d = x - 29
+    rect(x, 38 - d + d * d * .008, 2, 2, night ? '#d39564' : '#422d32')
+  }
+  if (seated) pen.drawImage(student, 9, 12, 4, 1, 28, 34, 8, 2)
   const bite = phase === 'bite'
   const landed = phase === 'caught' || phase === 'done'
   const y = landed ? 24 : bite ? 52 : 39 + Math.sin(t * 3)
-  rect(75, 11, 1, y - 11, '#fff1d4')
+  rect(75, 10, 1, y - 10, '#fff1d4')
   rect(73, y - 2, 5, 3, '#fff6d6')
   rect(73, y + 1, 5, 3, '#fb582f')
   if (bite) {
@@ -64,6 +100,9 @@ function paint(time = 0) {
 }
 
 function show(next, message, label) {
+  if (next === 'waiting') cue('water')
+  if (next === 'bite') cue('bite')
+  if (next === 'caught' || next === 'done') cue('catch')
   phase = next
   status.textContent = message
   score.textContent = caught + ' / 3 caught'

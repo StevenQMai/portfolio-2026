@@ -349,6 +349,10 @@ nav a:not(:first-of-type)::before, #extras a::before, #more::before {
   transition: transform .18s var(--ease);
 }
 .scene-controls button:hover { transform: translateY(-2px); }
+#sound-toggle { color: var(--quiet); }
+#sound-toggle[aria-pressed="true"] { color: var(--accent); }
+#sound-toggle[aria-pressed="true"] .muted,
+#sound-toggle[aria-pressed="false"] .waves { display: none; }
 #theme-toggle .pixel { --size: 22px; }
 .sun, [data-theme="dark"] .moon { display: none; }
 [data-theme="dark"] .sun { display: block; }
@@ -499,7 +503,7 @@ body:has(#pics:not([hidden])) main {
 }
 .exposure { position: absolute; inset: 0; }
 .exposure :is(canvas, img) { width: 100%; height: 100%; display: block; object-fit: contain; }
-.exposure canvas { image-rendering: pixelated; object-fit: cover; object-position: 54% 50%; }
+.exposure canvas { image-rendering: pixelated; object-fit: cover; object-position: 66% 50%; }
 .finder::after, .reticle {
   content: "";
   position: absolute;
