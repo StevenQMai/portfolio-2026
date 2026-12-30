@@ -25,7 +25,7 @@ test('viewfinder, original files, keyboard movement and clear', async ({page}) =
   await page.goto('/pics')
   await page.locator('.framed').click()
   const shutter = page.locator('#shutter')
-  await expect(page.locator('.exposure canvas')).toBeVisible()
+  await expect(page.locator('.exposure canvas[role="img"]')).toBeVisible()
   for (const [i,file] of ['beanie.jpg','childhood.jpg','recording_booth.jpg'].entries()) {
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('#frame-number')).toHaveText('0' + (i + 2))
@@ -128,7 +128,8 @@ test('room art survives failed image requests across layouts and themes', async 
     for (const theme of ['light', 'dark']) {
       const art = await scene.evaluate(async (el, mode) => {
         document.documentElement.dataset.theme = mode
-        const background = getComputedStyle(el.querySelector('.bedroom'), '::before').backgroundImage
+        const layer = mode === 'dark' ? '::after' : '::before'
+        const background = getComputedStyle(el.querySelector('.bedroom'), layer).backgroundImage
         const image = new Image()
         image.src = background.slice(5, -2)
         await image.decode()
@@ -141,14 +142,45 @@ test('room art survives failed image requests across layouts and themes', async 
   }
 })
 
+test('room art, window and lake print fade together and reverse without flashing', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.goto('/pics')
+  const bedroom = page.locator('.bedroom')
+  const toggle = page.locator('#theme-toggle')
+  const opacity = () => bedroom.evaluate(el => [
+    getComputedStyle(el, '::after').opacity,
+    ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
+  ].map(Number))
+  const day = Array(6).fill(0)
+  expect(await opacity()).toEqual(day)
+  await toggle.click()
+  // Seek the actual CSS transitions to the midpoint rather than sleeping.
+  await bedroom.evaluate(el => {
+    for (const animation of el.getAnimations({ subtree: true })) {
+      if (animation.transitionProperty !== 'opacity') continue
+      animation.pause()
+      animation.currentTime = 350
+    }
+  })
+  for (const value of await opacity()) expect(value).toBeCloseTo(.5, 2)
+  await toggle.click()
+  await expect.poll(opacity).toEqual(day)
+  await toggle.click()
+  await expect.poll(opacity).toEqual(Array(6).fill(1))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await toggle.click()
+  expect(await opacity()).toEqual(day)
+})
+
 test('room previews load and each photo returns to its own position', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/pics')
   await expect(page.locator('#room')).toBeVisible()
   await expect(page.locator('#viewer')).toBeHidden()
   await expect(page.locator('#room-clock')).toHaveAttribute('aria-label', /in Atlanta/)
   for (const print of await page.locator('.print').all()) {
     const index = Number(await print.getAttribute('data-frame'))
-    await expect.poll(() => print.locator('canvas').evaluate(el =>
+    await expect.poll(() => print.locator('canvas:not(.night-layer)').evaluate(el =>
       el.getContext('2d').getImageData(0, 0, el.width, el.height).data.some(Boolean)
     )).toBe(true)
     await print.click()
@@ -160,10 +192,11 @@ test('room previews load and each photo returns to its own position', async ({ p
   await page.keyboard.press('ArrowRight')
   await page.locator('#back-room').click()
   await expect(page.locator('.desk')).toBeFocused()
-  const framed = () => page.locator('.framed canvas').evaluate(canvas => canvas.toDataURL())
-  const before = await framed()
+  const before = await page.locator('.framed canvas:not(.night-layer)').evaluate(canvas => canvas.toDataURL())
   await page.locator('#theme-toggle').click()
-  await expect.poll(framed).not.toBe(before)
+  const night = page.locator('.framed .night-layer')
+  await expect(night).toHaveCSS('opacity', '1')
+  expect(await night.evaluate(canvas => canvas.toDataURL())).not.toBe(before)
 })
 
 test('the house pan, photo pickup and return settle without leaving overlays', async ({ page }) => {

@@ -1,13 +1,13 @@
 import snapshot from './activity.json'
 import { streamPlaying } from './sound.js'
 import { leafColors, meadowColors } from './seasons.js'
+import { initRoomItems } from './roomItems.js'
 
 const room = document.querySelector('#room')
 const pics = document.querySelector('#pics')
 const viewer = document.querySelector('#viewer')
 const back = document.querySelector('#back-room')
-const pane = document.querySelector('#room-window')
-const glass = pane.getContext('2d')
+const pane = themeCanvas(document.querySelector('#room-window'))
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const monitor = document.querySelector('#room-monitor')
 const clock = document.querySelector('#room-clock')
@@ -81,8 +81,24 @@ function chart({ levels, end }) {
   monitor.title = 'GitHub contributions through ' + end
 }
 
+// Only paint the active layer. The other holds its last frame while CSS
+// blends the two in sync with the room, even if the fade reverses.
+export function themeCanvas(day) {
+  const night = day.cloneNode()
+  night.removeAttribute('id')
+  night.removeAttribute('role')
+  night.removeAttribute('aria-label')
+  night.setAttribute('aria-hidden', 'true')
+  night.classList.add('night-layer')
+  day.after(night)
+  return {
+    day, night,
+    get current() { return document.documentElement.dataset.theme === 'dark' ? night : day }
+  }
+}
+
 // Cache the still scene. Only the transparent weather layer changes each tick.
-const view = pane.cloneNode()
+const view = pane.day.cloneNode()
 const landscape = view.getContext('2d')
 let paintedArt, paintedSeason
 
@@ -162,6 +178,7 @@ export function windowView(weather) {
     paintedSeason = season
   } else if (!reduced.matches && now - lastPaint < 100) return
   lastPaint = now
+  const glass = pane.current.getContext('2d')
   glass.drawImage(view, 0, 0)
   glass.drawImage(weather, 147 * weather.width / 640, 0, 296 * weather.width / 640, 95 * weather.height / 122, 0, 0, 296, 95)
   time()
@@ -171,24 +188,27 @@ function decorate(film, lake, open) {
   for (const print of room.querySelectorAll('.print')) {
     const i = Number(print.dataset.frame)
     const frame = film[i]
-    const preview = i ? new Image() : lake
+    const photo = i ? new Image() : null
+    const canvas = print.querySelector('canvas')
+    const layers = i ? null : themeCanvas(canvas)
     const paint = () => {
-      const canvas = print.querySelector('canvas')
-      const pen = canvas.getContext('2d')
-      if (preview === lake) pen.imageSmoothingQuality = 'high'
+      const preview = photo || lake.current
+      print.preview = preview
+      const pen = (layers ? layers.current : canvas).getContext('2d')
+      if (layers) pen.imageSmoothingQuality = 'high'
       const width = preview.naturalWidth || preview.width
       const height = preview.naturalHeight || preview.height
       const scale = Math.max(canvas.width / width, canvas.height / height)
       pen.drawImage(preview, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2, width * scale, height * scale)
     }
     if (i) {
-      preview.onload = paint
-      preview.src = frame.preview
+      photo.onload = paint
+      photo.src = frame.preview
     } else {
       paint()
-      lake.addEventListener('paint', paint)
+      lake.day.addEventListener('paint', paint)
+      lake.night.addEventListener('paint', paint)
     }
-    print.preview = preview
     print.setAttribute('aria-label', 'Open ' + frame.alt)
     print.addEventListener('click', () => {
       const from = print.getBoundingClientRect()
@@ -255,6 +275,7 @@ export function enterRoom(film, lake, open, current) {
   if (!initialized) {
     initialized = true
     initAudio()
+    initRoomItems(themeCanvas)
     decorate(film, lake, open)
     // Also update when reduced motion pauses the animation clock.
     new MutationObserver(() => {
