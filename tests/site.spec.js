@@ -9,6 +9,7 @@ const widths = [
 ]
 
 test.beforeEach(async ({ page }) => {
+  await page.route('https://api.weather.gov/**', route => route.abort())
   page.on('pageerror', error => { throw error })
 })
 
@@ -16,6 +17,7 @@ test('all static entries are present, including the original files', async ({ re
   for (const path of paths) {
     const local = await readFile('dist' + path + '/index.html', 'utf8')
     expect(local).toContain('<section id="' + (path.slice(1) || 'intro') + '"')
+    if (path === '/pics') expect(local).toContain('<title>Pics · Steven Mai</title>')
     const response = await request.get(path)
     expect(response.ok()).toBeTruthy()
   }
@@ -84,6 +86,12 @@ for (const colorScheme of ['light','dark']) {
         expect(info.scroll, note).toBe(0)
         expect(info.navGap, note).toBeGreaterThan(1)
         expect(info.markerOffset, note).toBeLessThan(2)
+        if (path === '/pics') {
+          expect(info.excess, note).toBeLessThanOrEqual(1)
+          for (const print of await page.locator('.print').all()) {
+            await expect(print).toBeInViewport({ ratio: .99 })
+          }
+        }
         if (path === '/') {
           expect(info.excess, note).toBeLessThanOrEqual(1)
           expect(info.tree).toBeGreaterThan(0)
@@ -177,7 +185,7 @@ test('contact copy, profiles, email and phone handoffs', async ({ page, context 
   ])
 })
 
-test('résumé tab, download and dismissal', async ({ page }) => {
+test('resume tab, download and dismissal', async ({ page }) => {
   await page.goto('/')
   const popup = page.waitForEvent('popup')
   await page.locator('.socials [data-resume]').click()
@@ -202,7 +210,8 @@ test('narrow touch navigation, photo selection and theme', async ({ browser }) =
   await expect(page.locator('#experience')).toBeVisible()
   await page.locator('#more').tap()
   await page.locator('nav a[href="/pics"]').tap()
-  await page.locator('.gallery button').first().tap()
+  await page.locator('.print').first().tap()
+  await page.locator('#shutter').tap()
   await expect(page.locator('#photos img')).toBeVisible()
   await page.locator('#clear-pics').tap()
   await expect(page.locator('#photos img')).toHaveCount(0)
@@ -240,4 +249,31 @@ test('theme wipe reverses cleanly and respects reduced motion', async ({ page })
   await toggle.click()
   await expect(wipe).toHaveCount(0)
   await expect(page.locator('.night')).toHaveCSS('opacity', '1')
+})
+
+test('landscape details follow direct links, history and interrupted page changes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-04-10T14:00:00Z'))
+  const student = page.locator('.student canvas')
+  const frame = () => student.evaluate(el => el.toDataURL())
+  const scenes = new Map()
+  for (const path of [...paths, '/lost']) {
+    await page.goto(path)
+    await expect.poll(() => student.evaluate(el =>
+      el.getContext('2d').getImageData(0, 0, el.width, el.height).data.some(value => value)
+    )).toBe(true)
+    scenes.set(path, await frame())
+  }
+  expect(new Set(scenes.values()).size).toBe(7)
+
+  await page.getByText('Back to the intro').click()
+  expect(await frame()).toBe(scenes.get('/'))
+  await page.goBack()
+  expect(await frame()).toBe(scenes.get('/lost'))
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.locator('nav a[href="/education"]').click()
+  await page.locator('nav a[href="/pics"]').click()
+  await expect.poll(frame).toBe(scenes.get('/pics'))
+  await page.goBack()
+  await expect.poll(frame).toBe(scenes.get('/education'))
 })

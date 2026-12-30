@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 const html = await readFile('dist/index.html', 'utf8')
 for (const [, page] of html.matchAll(/<section id="(\w+)" hidden>/g)) {
   const tag = '<section id="' + page + '" hidden>'
-  const title = html.split(tag)[1].match(/<h1>([^<]+)<\/h1>/)[1]
+  const title = html.split(tag)[1].match(/<h1\b[^>]*>([^<]+)<\/h1>/)[1]
   const content = html
     .replace('<title>Steven Mai</title>', '<title>' + title + ' · Steven Mai</title>')
     .replace('<section id="intro"', '<section hidden id="intro"')

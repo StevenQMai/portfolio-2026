@@ -83,7 +83,7 @@ function downloadResume(resume) {
   document.body.append(link)
   link.click()
   link.remove()
-  notify('Résumé download started')
+  notify('Resume download started')
 }
 
 export function initDetails() {
@@ -111,19 +111,6 @@ export function initDetails() {
   })
   updateClock()
   document.addEventListener('visibilitychange', updateClock)
-
-  const button = document.querySelector('.coin-btn')
-  let rotation = 0
-  let flipTimer
-  button.addEventListener('click', () => {
-    const heads = Math.random() < .5
-    rotation += (4 + Math.floor(Math.random() * 3)) * 360 + (heads ? 0 : 180) - rotation % 360
-    button.querySelector('.coin').style.transform = 'rotateY(' + rotation + 'deg)'
-    button.classList.add('flipping')
-    button.setAttribute('aria-label', 'Flip coin, landed on ' + (heads ? 'S' : 'M'))
-    clearTimeout(flipTimer)
-    flipTimer = setTimeout(() => button.classList.remove('flipping'), 2350)
-  })
 
   for (const copyButton of document.querySelectorAll('.copy-value')) {
     copyButton.addEventListener('click', () => copy(copyButton.previousElementSibling.textContent))

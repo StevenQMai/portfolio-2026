@@ -1,3 +1,6 @@
+import { cameraTransition } from './viewfinder.js'
+import { setScene } from './student.js'
+
 const nav = document.querySelector('nav')
 const cat = nav.querySelector('.cat')
 const more = document.querySelector('#more')
@@ -49,6 +52,12 @@ function showPage(push = false, initial = false) {
   const link = links.find(a => a.pathname === path)
   const current = link ? (path.slice(1) || 'intro') : 'missing'
   const page = document.getElementById(current)
+  const previous = pages.find(section => !section.hidden)
+  const wasPics = previous?.id === 'pics'
+  const entering = current === 'pics'
+  const changingScene = entering !== wasPics || (initial && entering)
+  const outgoing = !initial && changingScene ? previous?.getBoundingClientRect() : null
+  setScene(current)
   document.title = current === 'intro' ? 'Steven Mai' : page.querySelector('h1').textContent + ' · Steven Mai'
   for (const section of pages) section.hidden = section !== page
   for (const a of links) {
@@ -62,10 +71,11 @@ function showPage(push = false, initial = false) {
   more.setAttribute('aria-label', secondary ? current + ', more pages' : 'More')
   if (!initial) seatCat(true)
   if (push) scrollTo(0, 0)
+  if (changingScene) cameraTransition(page, previous, outgoing)
   if (!initial) {
     page.tabIndex = -1
     page.focus({ preventScroll: true })
-    if (!reduced.matches) page.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 150 })
+    if (!reduced.matches && !changingScene) page.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 150 })
   }
 }
 
@@ -96,10 +106,11 @@ export function initNavigation() {
   document.addEventListener('click', event => {
     if (!nav.contains(event.target)) closeMore()
     const link = event.target.closest('a')
-    if (!link || !links.some(a => a.pathname === link.pathname) || link.hash ||
+    if (!link || (!links.some(a => a.pathname === link.pathname) && link.pathname !== '/lost') || link.hash ||
       link.origin !== location.origin || event.ctrlKey || event.metaKey ||
       event.shiftKey || event.altKey || link.target || event.defaultPrevented) return
     event.preventDefault()
+    link.closest('dialog')?.close()
     navigate(link.pathname)
   })
   window.addEventListener('popstate', () => showPage())

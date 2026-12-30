@@ -58,7 +58,7 @@
   </div>
   <a class="skip" href="#navigation">Skip to navigation</a>
 
-  <div class="landscape" aria-hidden="true">
+  <div class="landscape">
     <div class="panorama">
       <picture>
         <source media="(max-width: 54rem)" srcset="/assets/art/mobile-sunset.png">
@@ -68,21 +68,23 @@
         <source media="(max-width: 54rem)" srcset="/assets/art/mobile-moonrise.png">
         <img class="night" src="/assets/art/moonrise.png" width="640" height="122" alt="">
       </picture>
-      <span class="student"></span>
-      <canvas id="weather" width="640" height="122"></canvas>
+      <span class="student"><canvas width="64" height="32"></canvas></span>
+      <canvas id="weather" width="640" height="122" role="group" tabindex="0" aria-label="Interactive lakeside. Press T for the tree, L to catch a leaf, W to wave, S for stars or R for ripples." aria-keyshortcuts="t l w s r"></canvas>
     </div>
   </div>
 
   <main>
     <section id="intro" aria-labelledby="name">
       <div class="signature">
-        <h1 id="name">Steven Mai</h1>
-        <button class="coin-btn" type="button" aria-label="Flip coin" aria-describedby="pronunciation">
+        <h1 id="name"><button type="button" id="portrait-toggle">Steven Mai</button></h1>
+        <button class="coin-btn" type="button" aria-label="Change season">
           <span class="coin" aria-hidden="true">
             <i class="pixel heads"></i><i class="pixel tails"></i>
           </span>
         </button>
-        <span id="pronunciation">My last name rhymes with “guy”</span>
+        <span id="season-hint" aria-hidden="true"></span>
+        <canvas id="portrait" width="18" height="20" role="img" aria-label="Steven in a dark beanie" hidden></canvas>
+        <canvas id="keepsake" width="12" height="12" role="img" aria-label="A leaf from the tree" hidden></canvas>
       </div>
       <p class="where">
         <i class="pixel pin" aria-hidden="true"></i>Atlanta, GA <span>·</span>
@@ -98,7 +100,7 @@
         Reach out via <a href="mailto:stevenmaidev@gmail.com"><i class="pixel mail" aria-hidden="true"></i>email</a>,
         <a href="https://www.linkedin.com/in/steven-mai7/" target="_blank" rel="noopener noreferrer"><i class="pixel linkedin" aria-hidden="true"></i>LinkedIn</a>,
         <span class="github-link">or <a href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer"><i class="pixel github" aria-hidden="true"></i>GitHub</a></span>
-        <span class="resume-link"> · &nbsp;<a href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer" data-resume><i class="pixel resume" aria-hidden="true"></i>résumé</a></span>
+        <span class="resume-link"> · &nbsp;<a href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer" data-resume><i class="pixel resume" aria-hidden="true"></i>resume</a></span>
       </p>
     </section>
 
@@ -140,7 +142,7 @@
         </header>
         <h3>Software Engineer</h3>
       </article>
-      <p class="afterword">View my <a data-resume href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer">résumé</a> for more detail.</p>
+      <p class="afterword">View my <a data-resume href="/assets/career/Steven_Mai_Resume.pdf" target="_blank" rel="noopener noreferrer">resume</a> for more detail.</p>
     </section>
 
     <section id="projects" hidden>
@@ -237,21 +239,48 @@
     </section>
 
     <section id="pics" hidden>
-      <h1>Pics</h1>
-      <p class="lede">Pick a photo to drop it on the page. Drag it around, or use the arrow keys to move it.</p>
-      <div class="gallery">
-        <button type="button" data-file="beanie.jpg">
-          <img loading="lazy" width="360" height="408" src="/assets/art/beanie.webp" alt="Portrait in a dark beanie">
-          beanie.jpg
-        </button>
-        <button type="button" data-file="childhood.jpg">
-          <img loading="lazy" width="360" height="408" src="/assets/art/childhood.webp" alt="Childhood portrait in front of the window blinds">
-          childhood.jpg
-        </button>
-        <button type="button" data-file="recording_booth.jpg">
-          <img loading="lazy" width="360" height="408" src="/assets/art/recording_booth.webp" alt="Holding a yellow foam finger in the recording booth">
-          recording_booth.jpg
-        </button>
+      <h1 class="sr-only">Pics</h1>
+      <div id="room">
+        <div class="room-scene">
+          <div class="bedroom">
+            <canvas id="room-window" width="296" height="158" aria-hidden="true"></canvas>
+            <canvas id="room-clock" width="25" height="25" role="img" aria-label="Atlanta time"></canvas>
+            <a id="room-monitor" href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" aria-label="Steven’s GitHub activity">
+              <canvas width="170" height="86"></canvas>
+            </a>
+            <button id="listen" hidden aria-pressed="false" aria-label="Listen along" title="Listen along">♫</button>
+            <div class="desk-keys" aria-hidden="true"></div>
+            <span class="room-note" aria-hidden="true">fix bug<br>git push<br>feed cat</span>
+            <span class="cat-nap" aria-hidden="true">z</span>
+            <button class="print board" data-frame="1"><canvas width="30" height="40"></canvas></button>
+            <button class="print desk" data-frame="2"><canvas width="30" height="40"></canvas></button>
+            <button class="print mirror" data-frame="3"><canvas width="40" height="30"></canvas></button>
+            <button class="print framed" data-frame="0"><canvas width="36" height="24"></canvas></button>
+          </div>
+        </div>
+        <p class="camera-hint">Pick a photo to take a closer look.</p>
+      </div>
+      <div id="viewer" hidden>
+      <button id="back-room" type="button">← Back to room</button>
+      <div class="finder">
+        <div class="exposure">
+          <canvas width="240" height="120" role="img" aria-label="Across the lake from the maple tree"></canvas>
+          <img alt="" hidden>
+        </div>
+        <div class="reticle" aria-hidden="true"></div>
+        <span class="focus-mark" aria-hidden="true">+</span>
+      </div>
+      <div class="camera-controls">
+        <div class="readout" aria-live="polite" aria-atomic="true">
+          <span class="counter-window"><span id="frame-number">01</span></span> / <span id="frame-total">04</span>
+          <span class="sr-only" id="frame-caption"></span>
+        </div>
+        <button class="step" id="prev-photo" aria-label="Previous photo">←</button>
+        <button id="shutter" aria-label="Print a Polaroid" title="Print a Polaroid"></button>
+        <button class="step" id="next-photo" aria-label="Next photo">→</button>
+        <span class="readout" aria-hidden="true">ISO 400</span>
+      </div>
+      <p class="camera-hint">Scroll or use the arrows. Press the shutter to print.</p>
       </div>
     </section>
 
@@ -296,14 +325,57 @@
         <a href="/contact">contact</a>
       </span>
     </nav>
-    <button id="theme-toggle" type="button" aria-label="Toggle color theme">
-      <i class="pixel moon" aria-hidden="true"></i><i class="pixel sun" aria-hidden="true"></i>
-    </button>
+    <div class="scene-controls">
+      <button id="egg-toggle" type="button" aria-label="Easter eggs" aria-haspopup="dialog" aria-controls="field-guide" title="Easter eggs">
+        <svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="#713c32" d="M6 1h4v1h1v1h1v2h1v2h1v5h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2V7h1V5h1V3h1V2h1z"/>
+          <path fill="#efb358" d="M6 2h4v1h1v2h1v2h1v5h-2v1H5v-1H3V7h1V5h1V3h1z"/>
+          <path fill="#fff1ba" d="M6 2h3v1h1v2h1v2h1v4h-2v1H5v-1H3V7h1V5h1V3h1z"/>
+          <path fill="#d05531" d="M4 6h2v1h1v1h2V7h1V6h2v2h-1v1h-1v1H6V9H5V8H4zM7 4h2v2H7zM4 10h1v1H4zm7 0h1v1h-1z"/>
+        </svg>
+      </button>
+      <button id="theme-toggle" type="button" aria-label="Toggle color theme">
+        <i class="pixel moon" aria-hidden="true"></i><i class="pixel sun" aria-hidden="true"></i>
+      </button>
+    </div>
   </footer>
 
+  <dialog id="field-guide" aria-labelledby="guide-title">
+    <form method="dialog" class="dialog-title">
+      <h2 id="guide-title">Easter eggs</h2>
+      <button aria-label="Close guide" autofocus>×</button>
+    </form>
+    <p id="found-count"></p>
+    <ul>
+      <li data-egg="tree">Shake the tree with a tap.</li>
+      <li data-egg="leaf">Catch a falling leaf to keep by my name.</li>
+      <li data-egg="wave">Say hi to the student under the tree.</li>
+      <li data-egg="ripples">Tap the lake to make ripples.</li>
+      <li data-egg="stars">In dark mode, connect the stars.</li>
+      <li data-egg="portrait">Tap my name five times for a portrait.</li>
+      <li data-egg="midnight">Visit home between midnight and 5 am in Atlanta. I’ll be asleep.</li>
+      <li data-egg="cat">Stay by the laptop for the cat’s second visit.</li>
+      <li data-egg="fishing">Tap the lake five times in a row to go fishing.</li>
+      <li data-egg="map">Take a wrong turn. Try a <a href="/lost">missing page</a>.</li>
+    </ul>
+    <details>
+      <summary>Keyboard controls</summary>
+      Focus the landscape. Press T for the tree, L for a leaf, W to wave, S for stars, or R for the lake. Press R five times to fish.
+    </details>
+  </dialog>
+  <dialog id="fishing" aria-labelledby="fish-title">
+    <form method="dialog" class="dialog-title">
+      <h2 id="fish-title">Gone fishing</h2>
+      <button aria-label="Stop fishing">×</button>
+    </form>
+    <canvas width="160" height="66" aria-hidden="true"></canvas>
+    <p id="fish-score"></p>
+    <p id="fish-status" role="status"></p>
+    <button class="link" id="cast" type="button">Cast line</button>
+  </dialog>
   <dialog id="download" aria-labelledby="download-title">
     <form method="dialog">
-      <h2 id="download-title"><i class="pixel resume" aria-hidden="true"></i>Download my résumé?</h2>
+      <h2 id="download-title"><i class="pixel resume" aria-hidden="true"></i>Download my resume?</h2>
       <button class="link" value="yes">Download PDF</button>
       <button class="link" value="no">No thanks</button>
     </form>
