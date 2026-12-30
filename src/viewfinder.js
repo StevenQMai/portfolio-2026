@@ -3,19 +3,18 @@ import { cue } from './sound.js'
 import beanie from '../assets/art/beanie.webp'
 import childhood from '../assets/art/childhood.webp'
 import booth from '../assets/art/recording_booth.webp'
-import { enterRoom, leaveRoom } from './room.js'
+import { enterRoom, leaveRoom, themeCanvas } from './room.js'
 const pics = document.querySelector('#pics')
 const finder = pics.querySelector('.finder')
 const exposure = pics.querySelector('.exposure')
-const lake = exposure.querySelector('canvas')
-const pen = lake.getContext('2d')
+const lakeLayers = themeCanvas(exposure.querySelector('canvas'))
 const photo = exposure.querySelector('img')
 const counter = document.querySelector('#frame-number')
 const shutter = document.querySelector('#shutter')
 const landscape = document.querySelector('.landscape')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const film = [
-  { alt: lake.getAttribute('aria-label') },
+  { alt: lakeLayers.day.getAttribute('aria-label') },
   { file: 'beanie.jpg', preview: beanie, ratio: 1170/1739, alt: 'Portrait in a dark beanie' },
   { file: 'childhood.jpg', preview: childhood, ratio: 923/1264, alt: 'Childhood portrait in front of the window blinds' },
   { file: 'recording_booth.jpg', preview: booth, ratio: 4/3, alt: 'Holding a yellow foam finger in the recording booth' }
@@ -33,6 +32,8 @@ function acrossLake() {
   const source = document.querySelector('.season-' + mode) || document.querySelector('.panorama .' + mode)
   if (source.naturalWidth === 0) return
   const season = landscape.querySelector('.panorama').dataset.season || 'fall'
+  const lake = lakeLayers.current
+  const pen = lake.getContext('2d')
   const { width, height } = lake
   const left = 160
   const light = 396 - left
@@ -107,6 +108,7 @@ function acrossLake() {
 }
 
 function printLake() {
+  const lake = lakeLayers.current
   const print = document.createElement('canvas')
   print.height = lake.height
   print.width = Math.round(lake.height * finder.clientWidth / finder.clientHeight)
@@ -143,7 +145,7 @@ function show(next) {
     old.animate({ transform: ['none', shift(-direction)] }, timing).onfinish = () => old.remove()
     counter.animate({ transform: [shift(direction), 'none'] }, timing)
   }
-  lake.hidden = !!index
+  lakeLayers.day.hidden = lakeLayers.night.hidden = !!index
   photo.hidden = !index
   if (!index) {
     acrossLake()
@@ -187,7 +189,7 @@ export function cameraTransition(page, previous, outgoing) {
     lastScroll = -Infinity
     index = 0
     acrossLake()
-    enterRoom(film, lake, show, () => index)
+    enterRoom(film, lakeLayers, show, () => index)
   } else {
     leaveRoom()
     sequence++
