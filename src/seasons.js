@@ -1,3 +1,5 @@
+import { cue } from './sound.js'
+
 // Day and night share a pixel grid. Read both palettes to distinguish red
 // leaves from the sunset, keeping the original branch and sky silhouettes.
 const palettes = {
@@ -14,6 +16,7 @@ const palettes = {
     falling: ['#748f43', '#a9be5a', '#3d6442'], nightfall: ['#76966a', '#326451', '#215047']
   },
   fall: {
+    meadow: '483728 72512d 9e7136 c49140 e5b65a ffe294',
     falling: ['#d65528', '#ea8a30', '#af3926'], nightfall: ['#c88062', '#a8554a', '#893744']
   },
   winter: {
@@ -39,13 +42,18 @@ function ramp(hex) {
   return hex.split(' ').map(color => color.match(/../g).map(channel => parseInt(channel, 16)))
 }
 
+export function meadowColors(season, night) {
+  if (!night) return palettes[season].meadow
+  return season === 'winter' ? '111828 19243c 2c3954 465471 607394 99a7bd'
+    : '09151b 102027 152e30 1d3b36 2d5042 536752'
+}
+
 function recolor(day, night, season) {
   const palette = palettes[season]
   const light = ramp(palette.day)
   const dark = ramp(palette.night)
   const grass = ramp(palette.meadow)
-  const shadow = season === 'winter' ? ramp('111828 19243c 2c3954 465471 607394 99a7bd')
-    : ramp('09151b 102027 152e30 1d3b36 2d5042 536752')
+  const shadow = ramp(meadowColors(season, true))
 
   for (let y = 0; y < 93; y++) {
     for (let x = 0; x < 640; x++) {
@@ -81,6 +89,7 @@ export function initSeasons(panorama, transition) {
   let selected, next, flipTimer
   let rotation = 0
   button.addEventListener('click', () => {
+    cue('leaves')
     selected = next
     transition(refresh)
     rotation += 720

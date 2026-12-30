@@ -23,11 +23,12 @@ test('touch targets, decorations, guide progress and the wrong turn', async ({ p
   for (let i = 0; i < 5; i++) await page.locator('#portrait-toggle').click()
   await expect(page.locator('#portrait')).toBeVisible()
   await expect(page.locator('.panorama')).toHaveAttribute('data-season', 'fall')
-  await page.locator('#theme-toggle').click()
+  await click(396, 34)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await click(372, 16)
   await click(396, 73)
   await page.locator('#egg-toggle').click()
-  await expect(page.locator('#found-count')).toHaveText('6 of 10 found')
+  await expect(page.locator('#found-count')).toHaveText('7 of 11 found')
   await page.locator('#field-guide a').click()
   await expect(page.locator('#missing')).toBeVisible()
   await expect(page.locator('#field-guide')).not.toBeVisible()
@@ -35,9 +36,53 @@ test('touch targets, decorations, guide progress and the wrong turn', async ({ p
   await expect(page.locator('#keepsake')).toBeVisible()
   await page.reload()
   await page.locator('#egg-toggle').click()
-  await expect(page.locator('#found-count')).toHaveText('7 of 10 found')
+  await expect(page.locator('#found-count')).toHaveText('8 of 11 found')
   await page.keyboard.press('Escape')
   await expect(page.locator('#egg-toggle')).toBeFocused()
+})
+
+test('sun and moon share the theme transition and leave nearby stars clickable', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.goto('/#intro')
+  const sky = page.locator('#weather')
+  const box = await sky.boundingBox()
+  const click = (x, y) => sky.click({ position: { x: box.width * x / 640, y: box.height * y / 122 } })
+  await click(396, 34)
+  await expect(page.locator('.sky-wipe')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await click(381, 42)
+  await expect(page.locator('[data-egg="stars"]')).toHaveClass('found')
+  await click(396, 34)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await sky.press('m')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('[data-egg="sun-moon"]')).toHaveClass('found')
+})
+
+test('Cancer lights both legs from the keyboard and a tap near the tree', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/#intro')
+  const sky = page.locator('#weather')
+  const lit = () => sky.evaluate(canvas => [355, 381].every((x, i) => {
+    const pixel = canvas.getContext('2d').getImageData(x, i ? 42 : 37, 1, 1).data
+    return pixel[0] === 255 && pixel[1] === 253
+  }))
+  await sky.press('s')
+  await expect.poll(lit).toBe(true)
+  await page.reload()
+  await expect.poll(lit).toBe(false)
+  const box = await sky.boundingBox()
+  await page.mouse.click(box.x + box.width * 355 / 640, box.y + box.height * 37 / 122)
+  await expect.poll(lit).toBe(true)
+  for (const [x, y] of [[69, 14], [502, 17]]) {
+    await page.mouse.click(box.x + box.width * x / 640, box.y + box.height * y / 122)
+    await expect.poll(lit).toBe(false)
+    await expect.poll(() => sky.evaluate((canvas, [x, y]) =>
+      canvas.getContext('2d').getImageData(x, y, 1, 1).data[1], [x, y])).toBe(253)
+  }
+  await sky.press('s')
+  await expect.poll(lit).toBe(true)
 })
 
 test('fishing requires consecutive splashes and handles early, late and successful reels', async ({ page }) => {

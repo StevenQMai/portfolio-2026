@@ -36,4 +36,6 @@ The room uses three pairs of pixel backgrounds in `assets/art/room-*.webp`. In `
 
 The wall clock uses Atlanta time. The monitor displays StevenQMai’s public GitHub contributions. The Vercel function in `api/activity.js` refreshes them with a six-hour shared cache. Static hosting and offline previews use `src/activity.json`.
 
-The headphones are silent by default. To enable opt-in listening, set `VITE_LISTEN_ALONG_URL` to a public HTTPS audio stream you have permission to share and rebuild. The URL is visible to visitors. Keep tokens and private account links out of it.
+The footer speaker turns on ambient music and effects for the current visit. Web Audio generates them locally after a click. Playback fades out when the tab is hidden or the room's headphones are playing.
+
+To enable the optional headphone stream, set `VITE_LISTEN_ALONG_URL` to a public HTTPS audio stream you have permission to share and rebuild. The URL is visible to visitors. Keep tokens and private account links out of it.

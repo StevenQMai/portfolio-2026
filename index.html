@@ -69,7 +69,7 @@
         <img class="night" src="/assets/art/moonrise.png" width="640" height="122" alt="">
       </picture>
       <span class="student"><canvas width="64" height="32"></canvas></span>
-      <canvas id="weather" width="640" height="122" role="group" tabindex="0" aria-label="Interactive lakeside. Press T for the tree, L to catch a leaf, W to wave, S for stars or R for ripples." aria-keyshortcuts="t l w s r"></canvas>
+      <canvas id="weather" width="640" height="122" role="group" tabindex="0" aria-label="Interactive lakeside. Press T for the tree, L to catch a leaf, W to wave, M to switch day and night, S for Cancer or R for ripples." aria-keyshortcuts="t l w m s r"></canvas>
     </div>
   </div>
 
@@ -264,7 +264,7 @@
       <button id="back-room" type="button">← Back to room</button>
       <div class="finder">
         <div class="exposure">
-          <canvas width="240" height="120" role="img" aria-label="Across the lake from the maple tree"></canvas>
+          <canvas width="352" height="176" role="img" aria-label="Across the lake from the maple tree"></canvas>
           <img alt="" hidden>
         </div>
         <div class="reticle" aria-hidden="true"></div>
@@ -326,6 +326,14 @@
       </span>
     </nav>
     <div class="scene-controls">
+      <button id="sound-toggle" type="button" hidden aria-label="Music and sound effects" aria-pressed="false" title="Turn sound on">
+        <svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="currentColor" d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1z"/>
+          <path fill="#efb358" d="M2 7h2v2H2zm3-1h1V5h1v6H6v-1H5z"/>
+          <path class="muted" fill="currentColor" d="M10 6h1v1h1v1h1V7h1V6h1v1h-1v1h-1v1h1v1h1v1h-1v-1h-1V9h-1v1h-1v1h-1v-1h1V9h1V8h-1V7h-1z"/>
+          <path class="waves" fill="currentColor" d="M10 5h1v1h1v4h-1v1h-1v-1h1V6h-1zm2-2h1v1h1v1h1v6h-1v1h-1v1h-1v-1h1v-1h1V5h-1V4h-1z"/>
+        </svg>
+      </button>
       <button id="egg-toggle" type="button" aria-label="Easter eggs" aria-haspopup="dialog" aria-controls="field-guide" title="Easter eggs">
         <svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
           <path fill="#713c32" d="M6 1h4v1h1v1h1v2h1v2h1v5h-1v1h-1v1h-2v1H6v-1H4v-1H3v-1H2V7h1V5h1V3h1V2h1z"/>
@@ -351,7 +359,8 @@
       <li data-egg="leaf">Catch a falling leaf to keep by my name.</li>
       <li data-egg="wave">Say hi to the student under the tree.</li>
       <li data-egg="ripples">Tap the lake to make ripples.</li>
-      <li data-egg="stars">In dark mode, connect the stars.</li>
+      <li data-egg="sun-moon">Tap the sun or moon to switch between day and night.</li>
+      <li data-egg="stars">In dark mode, find Cancer beside the moon and explore the stars on either side.</li>
       <li data-egg="portrait">Tap my name five times for a portrait.</li>
       <li data-egg="midnight">Visit home between midnight and 5 am in Atlanta. I’ll be asleep.</li>
       <li data-egg="cat">Stay by the laptop for the cat’s second visit.</li>
@@ -360,7 +369,7 @@
     </ul>
     <details>
       <summary>Keyboard controls</summary>
-      Focus the landscape. Press T for the tree, L for a leaf, W to wave, S for stars, or R for the lake. Press R five times to fish.
+      Focus the landscape. Press T for the tree, L for a leaf, W to wave, M to switch day and night, S for Cancer, or R for the lake. Press R five times to fish.
     </details>
   </dialog>
   <dialog id="fishing" aria-labelledby="fish-title">

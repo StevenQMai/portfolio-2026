@@ -200,12 +200,14 @@ test('resume tab, download and dismissal', async ({ page }) => {
   await expect(page.locator('#download')).toBeHidden()
 })
 
-test('narrow touch navigation, photo selection and theme', async ({ browser }) => {
+test('narrow touch navigation, photo selection, sound and theme', async ({ browser, baseURL }) => {
   const page = await browser.newPage({
     viewport: { width: 375, height: 667 }, isMobile: true,
     hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce'
   })
-  await page.goto('http://127.0.0.1:4173/')
+  await page.goto(baseURL)
+  await page.locator('#sound-toggle').tap()
+  await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('nav a[href="/experience"]').tap()
   await expect(page.locator('#experience')).toBeVisible()
   await page.locator('#more').tap()
@@ -232,6 +234,29 @@ test('automatic theme changes and session override when storage is blocked', asy
   await page.emulateMedia({colorScheme:'light'})
   await page.emulateMedia({colorScheme:'dark'})
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})
+
+test('the footer and its shadow match the page throughout theme changes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.goto('/projects')
+  for (const theme of ['dark', 'light']) {
+    await page.locator('#theme-toggle').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.locator('footer').evaluate(footer => {
+      const transitions = [document.body, footer].flatMap(el => el.getAnimations())
+        .filter(animation => animation instanceof CSSTransition)
+      for (const animation of transitions) animation.pause()
+      for (const fraction of [0.25, 0.5, 0.75]) {
+        for (const animation of transitions) animation.currentTime = 700 * fraction
+        const paper = getComputedStyle(document.body).backgroundColor
+        const style = getComputedStyle(footer)
+        if (style.backgroundColor !== paper || !style.boxShadow.includes(paper)) {
+          throw new Error(`Footer mismatch at ${fraction}: ${paper}, ${style.backgroundColor}, ${style.boxShadow}`)
+        }
+      }
+      for (const animation of transitions) animation.finish()
+    })
+  }
 })
 
 test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {

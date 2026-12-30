@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { seasonAt } from '../src/seasons.js'
+import { meadowColors, seasonAt } from '../src/seasons.js'
 import { visitor } from '../src/visitor.js'
 
 const station = 'https://api.weather.gov/stations/KATL/observations/latest'
@@ -27,6 +27,34 @@ test('the cat arrives, sits beside the student, then walks back out', () => {
   expect(catAt(24)).toBe(catAt(39))
   expect(catAt(48)).toBeLessThan(catAt(24))
   expect(catAt(51)).toBeNull()
+})
+
+test('room window keeps seasonal ground under the tree and open water to the right', async ({ page }) => {
+  await page.route(station, route => route.abort())
+  await page.emulateMedia({ colorScheme: 'light' })
+  for (const month of ['03', '06', '09', '12']) {
+    const date = new Date('2026-' + month + '-10T12:00Z')
+    await page.clock.setFixedTime(date)
+    await page.goto('/pics')
+    for (const night of [false, true]) {
+      if (night) await page.locator('#theme-toggle').click()
+      const palette = meadowColors(seasonAt(date), night).split(' ')
+      await expect.poll(() => page.locator('#room-window').evaluate((canvas, colors) => {
+        const pen = canvas.getContext('2d')
+        function ground(x, y) {
+          const pixels = pen.getImageData(x, y, 20, 10).data
+          let count = 0
+          for (let i = 0; i < pixels.length; i += 4) {
+            const rgb = (pixels[i] << 16) + (pixels[i + 1] << 8) + pixels[i + 2]
+            if (colors.includes(rgb.toString(16).padStart(6, '0'))) count++
+          }
+          return count
+        }
+        return ground(55, 103) > 180 && ground(215, 103) < 10 && ground(180, 145) > 180
+      }, palette)).toBe(true)
+    }
+    await page.locator('#theme-toggle').click()
+  }
 })
 
 test('seasonal artwork loads in both themes and falls back to the original in autumn', async ({ page }) => {

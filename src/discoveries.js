@@ -1,4 +1,5 @@
 import { fishAtLake } from './fishing.js'
+import { cue } from './sound.js'
 
 const guide = document.querySelector('#field-guide')
 const entries = [...guide.querySelectorAll('[data-egg]')]
@@ -121,12 +122,17 @@ function catchLeaf(season) {
   ], { a, b, X:'#795034' })
 }
 
-const constellations = [
-  [[347, 21], [358, 12], [372, 16], [386, 9], [406, 8], [417, 17], [432, 13]],
-  [[31, 10], [46, 6], [69, 14], [77, 27], [98, 20], [93, 9]],
-  [[480, 10], [502, 17], [528, 10], [560, 19], [574, 6]]
+// Cancer, just left of the moon. Both legs branch from Asellus Australis.
+const cancer = [[369, 9], [367, 21], [366, 26], [355, 37], [381, 42]]
+function constellation(stars, edges = stars.slice(1).map((_, i) => [i, i + 1])) {
+  return { stars, edges }
+}
+const sky = [
+  constellation(cancer, [[0, 1], [1, 2], [2, 3], [2, 4]]),
+  constellation([[31, 10], [46, 6], [69, 14], [77, 27], [98, 20], [93, 9]]),
+  constellation([[480, 10], [502, 17], [528, 10], [560, 19], [574, 6]])
 ]
-const points = constellations.flat()
+const points = sky.flatMap(group => group.stars)
 const distance = (x, y, point) => Math.hypot(x - point[0], y - point[1])
 
 // All hit testing uses the same native coordinates as the panorama. Repaint
@@ -137,8 +143,8 @@ export function interactions(canvas, dot, redraw, wave) {
   const leaves = new Map()
   const splashes = []
   const caught = new Set()
-  const trail = []
-  let burst = [], waterTaps = 0, lastTap = 0, starTime = 0
+  let activeStars = sky[0]
+  let burst = [], waterTaps = 0, lastTap = 0, starTime = -Infinity
   const timers = new Map()
 
   function drop(id, x, y, color) {
@@ -174,21 +180,6 @@ export function interactions(canvas, dot, redraw, wave) {
     }
   }
 
-  function connect(x, y) {
-    found('stars')
-    const nearest = points.reduce((a,b) => distance(x,y,a) < distance(x,y,b) ? a : b)
-    const group = constellations.find(stars => stars.includes(nearest))
-    const point = distance(x,y,nearest) < 8 ? nearest : [x, y]
-    if (!trail.includes(nearest)) {
-      trail.length = 0
-      trail.push(...group)
-      if (nearest[0] > group[Math.floor(group.length / 2)][0]) trail.reverse()
-    }
-    if (trail.at(-1) !== point) trail.push(point)
-    if (trail.length > 18) trail.shift()
-    starTime = performance.now()
-  }
-
   function activate(x, y, key) {
     const student = x >= 254 && x <= 280 && y >= 52 && y <= 81
     const hit = [...leaves].find(([id,point]) => !caught.has(id) && distance(x, y, point) < 6)
@@ -196,23 +187,42 @@ export function interactions(canvas, dot, redraw, wave) {
     const water = (x > 311 && y >= 66 && y < 103) || (x > 280 && y >= 67 && y <= 76)
     if (!key) {
       if (student) key = 'w'
+      else if (distance(x, y, [396, 34]) <= (night() ? 15 : 18)) key = 'm'
       else if (hit) key = 'l'
+      else if (night() && cancer.some(point => distance(x, y, point) < 6)) key = 's'
       else if (tree && !(night() && x >= 340 && y < 26)) key = 't'
       else if (water) key = 'r'
       else if (night() && y < 50) key = 's'
     }
     if (key !== 'r') waterTaps = 0
+    if (key === 'm') {
+      found('sun-moon')
+      document.querySelector('#theme-toggle').click()
+      return
+    }
     if (key === 'w') {
+      cue('wave')
       found('wave')
       wave()
     } else if (key === 'l') {
       const id = hit?.[0] ?? [...leaves.keys()].find(item => !caught.has(item))
       if (id === undefined) return
+      cue('leaves')
       caught.add(id)
       catchLeaf(panorama.dataset.season)
-    } else if (key === 't') shake()
-    else if (key === 'r') splash(x, y)
-    else if (key === 's' && night()) connect(x, y)
+    } else if (key === 't') {
+      cue('leaves')
+      shake()
+    } else if (key === 'r') {
+      cue('water')
+      splash(x, y)
+    } else if (key === 's' && night()) {
+      cue('stars')
+      const nearest = points.reduce((a, b) => distance(x, y, a) < distance(x, y, b) ? a : b)
+      activeStars = sky.find(group => group.stars.includes(nearest))
+      found('stars')
+      starTime = performance.now()
+    }
     redraw()
     if (reduced.matches) {
       const delay = { w: 1600, r: 1450, t: 5800, s: 8100 }[key]
@@ -227,7 +237,7 @@ export function interactions(canvas, dot, redraw, wave) {
   })
   canvas.addEventListener('keydown', event => {
     const key = event.key.toLowerCase()
-    if (!['t','l','w','s','r'].includes(key) || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
+    if (!['t','l','w','s','r','m'].includes(key) || event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
     event.preventDefault()
     activate(396, key === 's' ? 10 : 75, key)
   })
@@ -260,20 +270,25 @@ export function interactions(canvas, dot, redraw, wave) {
       }
     }
     if (!night()) {
-      trail.length = 0
+      starTime = -Infinity
       return
     }
-    points.forEach(([x,y]) => dot(x, y, '#fff1c7'))
-    if (now - starTime > 8000) trail.length = 0
-    const visible = still ? trail.length : Math.min(trail.length, 2 + Math.floor((now - starTime) / 90))
-    for (let i = 1; i < visible; i++) {
-      const [x,y] = trail[i - 1]
-      const dx = trail[i][0] - x, dy = trail[i][1] - y
+    for (const [x, y] of points) dot(x, y, '#fff1c7')
+    const age = now - starTime
+    if (age >= 8000) return
+    const { stars, edges } = activeStars
+    for (const [i, [from, to]] of edges.entries()) {
+      if (!still && age < i * 150) break
+      const [x, y] = stars[from]
+      const [endX, endY] = stars[to]
+      const dx = endX - x, dy = endY - y
       const length = Math.max(Math.abs(dx), Math.abs(dy))
       for (let j = 0; j < length; j++) dot(x + dx * j / length, y + dy * j / length, '#fceac88c')
-      if (i === visible - 1) dot(trail[i][0], trail[i][1], '#fffde5')
-      dot(x - 1, y, '#fff0c7', 3)
-      dot(x, y - 1, '#fff0c7', 1, 3)
+      for (const [sx, sy] of [stars[from], stars[to]]) {
+        dot(sx - 1, sy, '#fff0c7', 3)
+        dot(sx, sy - 1, '#fff0c7', 1, 3)
+        dot(sx, sy, '#fffde5')
+      }
     }
   }
 
@@ -285,7 +300,8 @@ export function interactions(canvas, dot, redraw, wave) {
   }
   function reset() {
     waterTaps = 0
-    trail.length = splashes.length = burst.length = 0
+    starTime = -Infinity
+    splashes.length = burst.length = 0
     caught.clear()
     timers.forEach(timer => clearTimeout(timer))
     timers.clear()
