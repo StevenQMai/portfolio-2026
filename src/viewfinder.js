@@ -22,18 +22,23 @@ const film = [
 let index = 0
 let sequence = 0
 let trip = []
+const lakeSources = new WeakMap()
 let lastScroll = -Infinity
 
 // Keep the maple and the light on opposite thirds of the wide print.
 function acrossLake() {
-  if (pics.hidden) return
+  if (pics.hidden && !pics.classList.contains('preparing')) return
   const night = document.documentElement.dataset.theme === 'dark'
   const mode = night ? 'night' : 'day'
   const source = document.querySelector('.season-' + mode) || document.querySelector('.panorama .' + mode)
   if (source.naturalWidth === 0) return
   const season = landscape.querySelector('.panorama').dataset.season || 'fall'
   const lake = lakeLayers.current
-  const pen = lake.getContext('2d')
+  const key = season + landscape.querySelector('.panorama .' + mode).currentSrc
+  const cached = lakeSources.get(lake)
+  if (cached?.source === source && cached.key === key) return
+  lakeSources.set(lake, { source, key })
+  const pen = lake.getContext('2d', { willReadFrequently: true })
   const { width, height } = lake
   const left = 160
   const light = 396 - left
@@ -166,6 +171,7 @@ function show(next) {
 function resetCamera() {
   for (const animation of trip) animation.cancel()
   trip = []
+  landscape.querySelector('.panorama').classList.remove('panning')
   landscape.classList.remove('travelling')
   landscape.style.removeProperty('--spill')
   const previous = document.querySelector('main > .departing')
@@ -202,6 +208,7 @@ export function cameraTransition(page, previous, outgoing) {
   resetCamera()
   landscape.inert = entering
   if (entering) {
+    pics.classList.remove('preparing')
     lastScroll = -Infinity
     index = 0
     acrossLake()
@@ -213,10 +220,8 @@ export function cameraTransition(page, previous, outgoing) {
   }
   if (reduced.matches) return
   const panorama = landscape.querySelector('.panorama')
-  const lamp = panorama.querySelector('.house-light') || document.createElement('span')
-  lamp.className = 'house-light'
-  if (!lamp.isConnected) panorama.append(lamp)
   const bounds = panorama.getBoundingClientRect()
+  const center = landscape.clientWidth / 2
   const stage = innerHeight - document.querySelector('footer').offsetHeight
   const spill = Math.max(0, stage - landscape.offsetHeight)
   landscape.style.setProperty('--spill', spill + 'px')
@@ -225,13 +230,14 @@ export function cameraTransition(page, previous, outgoing) {
   // Track the window in the original 640 × 122 landscape. Keep the top of
   // the sky in frame even when the phone is much taller than the banner.
   const windowX = bounds.left + bounds.width * 99 / 640
-  const x = landscape.clientWidth / 2 - windowX
+  const x = center - windowX
   const y = Math.max(0, stage * .44 - bounds.top - bounds.height * 62 / 122)
   const halfway = Math.min(y * .76, bounds.height * 1.25)
   panorama.style.transformOrigin = '15.46875% 50.82%'
   const cropped = windowX < 0
+  panorama.classList.toggle('panning', cropped)
   const timing = {
-    duration: cropped ? (entering ? 2100 : 1600) : (entering ? 1650 : 920), fill: 'backwards',
+    duration: cropped ? 1600 : (entering ? 1650 : 920), fill: 'backwards',
     direction: entering ? 'normal' : 'reverse', easing: 'ease-in-out'
   }
   const frames = cropped ? mobileCamera(bounds, windowX, x, y) : [
@@ -242,9 +248,15 @@ export function cameraTransition(page, previous, outgoing) {
     { transform: `translate(${x}px, ${y}px) scale(12)` }
   ]
   const zoom = panorama.animate(frames, cropped ? { ...timing, easing: 'linear' } : timing)
-  trip.push(zoom, lamp.animate([
-    { opacity: 0 }, { opacity: 0, offset: .42 }, { opacity: 1, offset: .62 }, { opacity: 1 }
-  ], timing))
+  trip.push(zoom)
+  if (!cropped) {
+    const lamp = panorama.querySelector('.house-light') || document.createElement('span')
+    lamp.className = 'house-light'
+    if (!lamp.isConnected) panorama.append(lamp)
+    trip.push(lamp.animate([
+      { opacity: 0 }, { opacity: 0, offset: .42 }, { opacity: 1, offset: .62 }, { opacity: 1 }
+    ], timing))
+  }
   if (outgoing) {
     const { top, right, bottom, left } = outgoing
     previous.style.setProperty('--previous-bounds',
@@ -272,6 +284,15 @@ export function cameraTransition(page, previous, outgoing) {
 export function initViewfinder(print) {
   document.querySelector('#frame-total').textContent = String(film.length).padStart(2, '0')
   const panorama = document.querySelector('.panorama')
+  // Prepare the portrait room while idle, before the first tap on Pics.
+  const prepare = () => {
+    if (!pics.hidden || trip.length || !matchMedia('(max-width: 46rem) and (orientation: portrait)').matches) return
+    pics.classList.add('preparing')
+    acrossLake()
+    enterRoom(film, lakeLayers, show, () => index)
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(prepare)
+  else setTimeout(prepare, 250)
   new MutationObserver(acrossLake).observe(document.documentElement, { attributeFilter: ['data-theme'] })
   new MutationObserver(acrossLake).observe(panorama, { childList: true, attributeFilter: ['data-season'] })
   for (const img of panorama.querySelectorAll('img')) img.addEventListener('load', acrossLake)

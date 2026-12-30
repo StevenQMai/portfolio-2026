@@ -163,7 +163,8 @@ export function initLandscape() {
   function tick(now) {
     elapsed += Math.max(0, now - previous) / 1000
     previous = now
-    if (now - lastPaint >= interval) {
+    // Keep the enlarged weather canvas static during the mobile camera move.
+    if (now - lastPaint >= interval && !panorama.classList.contains('panning')) {
       draw(elapsed)
       lastPaint = now - (now - lastPaint) % interval
     }

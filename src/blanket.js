@@ -34,7 +34,7 @@ function slice(image, index, width) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = artHeight
-  const pen = canvas.getContext('2d')
+  const pen = canvas.getContext('2d', { willReadFrequently: true })
   pen.drawImage(image, index * width, 0, width, artHeight, 0, 0, width, artHeight)
   return { canvas, pixels: pen.getImageData(0, 0, width, artHeight) }
 }

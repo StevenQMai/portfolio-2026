@@ -481,6 +481,8 @@ body:has(#pics:not([hidden])) .landscape {
   z-index: 2;
   padding-bottom: var(--spill);
   margin-bottom: calc(-1 * var(--spill));
+}
+.landscape.travelling:not(:has(.panning)) {
   mask-image: linear-gradient(black 62%, transparent 100%);
 }
 .travelling #weather { pointer-events: none; }
@@ -492,6 +494,13 @@ main > section[hidden].departing {
   pointer-events: none;
 }
 #pics.departing { z-index: 3; }
+#pics[hidden].preparing {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  contain: strict;
+}
 body:has(#pics:not([hidden])) main {
   width: min(60rem, 100% - 2 * var(--gutter));
   padding-block: 1.25rem .25rem;
@@ -887,11 +896,10 @@ body:has(#pics:not([hidden]) #room:not([hidden])) main {
   width: calc(var(--bleed) * var(--u));
   height: 100%;
   image-rendering: pixelated;
-  background: var(--day) center / 100% 100%;
+  background: center / 100% 100%;
   pointer-events: none;
 }
 /* Keep daylight opaque underneath so the page never shows through mid-fade. */
-.bedroom::after { background-image: var(--night); }
 .bedroom::after, .night-layer { opacity: 0; pointer-events: none; }
 [data-theme="dark"] .night-layer,
 [data-theme="dark"] .bedroom::after { opacity: 1; }
@@ -997,9 +1005,9 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
 .bedroom {
   --u: min(100cqh / 240, 100cqw / 432);
   --width: 480; --height: 240; --bleed: 920;
-  --day: url('/assets/art/room-wide.webp?inline');
-  --night: url('/assets/art/room-wide-night.webp?inline');
 }
+.bedroom::before { background-image: url('/assets/art/room-wide.webp?inline'); }
+.bedroom::after { background-image: url('/assets/art/room-wide-night.webp?inline'); }
 .room-window { --x: 157; --y: 30; --w: 176; --h: 95; }
 #room-clock { --x: 356; --y: 45; --w: 25; --h: 25; }
 #room-monitor { --x: 69; --y: 108; --w: 62; --h: 32; }
@@ -1016,9 +1024,9 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .bedroom {
     --u: min(100cqh / 266, 100cqw / 306);
     --width: 336; --height: 266; --bleed: 512;
-    --day: url('/assets/art/room-mid.webp?inline');
-    --night: url('/assets/art/room-mid-night.webp?inline');
   }
+  .bedroom::before { background-image: url('/assets/art/room-mid.webp?inline'); }
+  .bedroom::after { background-image: url('/assets/art/room-mid-night.webp?inline'); }
   .room-window { --x: 101; --y: 24; --w: 134; --h: 76; }
   #room-clock { --x: 249; --y: 44; --w: 21; --h: 21; }
   #room-monitor { --x: 37; --y: 126; }
@@ -1036,9 +1044,9 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .bedroom {
     --u: min(100cqh / 330, 100cqw / 192);
     --width: 216; --height: 330; --bleed: 392;
-    --day: url('/assets/art/room-tall.webp?inline');
-    --night: url('/assets/art/room-tall-night.webp?inline');
   }
+  .bedroom::before { background-image: url('/assets/art/room-tall.webp?inline'); }
+  .bedroom::after { background-image: url('/assets/art/room-tall-night.webp?inline'); }
   .room-window { --x: 28; --y: 25; --w: 160; --h: 86; }
   #room-clock { --x: 106; --y: 129; --w: 19; --h: 19; }
   #room-monitor { --x: 34; --y: 200; }
