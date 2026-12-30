@@ -13,6 +13,7 @@ const monitor = document.querySelector('#room-monitor')
 const clock = document.querySelector('#room-clock')
 const atlanta = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' })
 let initialized = false
+let activityRequested = false
 let flight, lastMinute, lastPaint = -Infinity
 const listen = document.querySelector('#listen')
 const stream = import.meta.env.VITE_LISTEN_ALONG_URL
@@ -99,7 +100,7 @@ export function themeCanvas(day) {
 
 // Cache the still scene. Only the transparent weather layer changes each tick.
 const view = pane.day.cloneNode()
-const landscape = view.getContext('2d')
+const landscape = view.getContext('2d', { willReadFrequently: true })
 let paintedArt, paintedSeason
 
 // Looking out from the house, the tree stands on a point to the left.
@@ -164,7 +165,7 @@ function paintLake(art, night, season) {
 }
 
 export function windowView(weather) {
-  if (pics.hidden || room.hidden) return
+  if ((pics.hidden && !pics.classList.contains('preparing')) || room.hidden) return
   // Direct visits enter the room before initLandscape selects a season.
   const season = weather.parentElement.dataset.season
   if (!season) return
@@ -285,7 +286,6 @@ export function enterRoom(film, lake, open, current) {
       image.addEventListener('load', () => windowView(document.querySelector('#weather')))
     }
     chart(snapshot)
-    fetch('/api/activity').then(r => r.json()).then(chart).catch(() => { /* Static build uses the bundled calendar. */ })
     const close = () => {
       const i = current()
       const from = photoBounds(film[i])
@@ -305,6 +305,10 @@ export function enterRoom(film, lake, open, current) {
         close()
       }
     })
+  }
+  if (!pics.hidden && !activityRequested) {
+    activityRequested = true
+    fetch('/api/activity').then(r => r.json()).then(chart).catch(() => { /* Static build uses the bundled calendar. */ })
   }
   windowView(document.querySelector('#weather'))
 }

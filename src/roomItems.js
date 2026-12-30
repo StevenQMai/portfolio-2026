@@ -161,7 +161,7 @@ async function clothTextures(room, win, cover, height) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height + 12
-  const pen = canvas.getContext('2d')
+  const pen = canvas.getContext('2d', { willReadFrequently: true })
   pen.drawImage(images[0], -left, -top)
   const pixels = pen.getImageData(0, 0, width, canvas.height).data
   const lengths = []
