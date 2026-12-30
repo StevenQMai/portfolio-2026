@@ -1,4 +1,5 @@
 import { cue } from './sound.js'
+import { createBlanket, loadBedSheet } from './blanket.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n))
@@ -41,7 +42,6 @@ function step(body, dt, stiffness, drag) {
 // A tap or keyboard activation travels to the opposite stop.
 function handle(button, body, axis, travel, animate, onGrab) {
   let drag, moved
-  const quilt = button.id === 'blanket'
   const stops = button.id === 'blind' ? 2 : 1
   const settle = value => {
     body.held = false
@@ -83,14 +83,8 @@ function handle(button, body, axis, travel, animate, onGrab) {
     if (moved) {
       const speed = event.timeStamp - drag.time < 90 ? drag.speed : 0
       body.speed = speed * .55
-      if (quilt) {
-        // Keep intermediate folds where released, with a short coast on flicks.
-        const end = reduced.matches ? body.position : clamp(body.position + speed * .018)
-        settle(end < .05 ? 0 : end > .95 ? 1 : end)
-      } else {
-        const projected = clamp(body.target + speed * .085)
-        settle(Math.round(projected * stops) / stops)
-      }
+      const projected = clamp(body.target + speed * .085)
+      settle(Math.round(projected * stops) / stops)
     } else toggle()
     drag = null
   }
@@ -102,8 +96,7 @@ function handle(button, body, axis, travel, animate, onGrab) {
   button.onclick = event => { if (!event.detail) toggle() }
   button.onkeydown = event => {
     const arrows = axis === 'clientY' ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
-    const direction = quilt && ['ArrowUp', 'ArrowDown'].includes(event.key)
-      ? Number(event.key === 'ArrowDown') : arrows.indexOf(event.key)
+    const direction = arrows.indexOf(event.key)
     if (direction < 0 || drag) return
     event.preventDefault()
     const value = clamp(body.target + (direction ? 1 : -1) * Math.sign(travel()) / stops)
@@ -259,42 +252,6 @@ function drawCurtain(pen, art, night, side, fold) {
   pen.restore()
 }
 
-// Turn the right cuff back across the bed. The returning layer uses the
-// same stripes in reverse order, with a rounded rise over the sleeping cat.
-const cuff = 9
-function smooth(t) {
-  t = clamp(t)
-  return t * t * (3 - 2 * t)
-}
-
-function drawBlanket(pen, art, night, width, cat, pull, lag) {
-  if (!pull) return
-  const { images, bedX, bedY } = art
-  const image = images[Number(night)]
-  const scale = resolution
-  const edge = width - cuff - pull
-  const turn = smooth(pull / cuff)
-  const first = Math.round(edge * scale)
-  // Reveal the mattress and frame behind the lifted hem.
-  pen.drawImage(image, bedX + width + 1, bedY + 6, 1, 31,
-    first, 42 * scale, pen.canvas.width - first, 31 * scale)
-  for (let i = first; i < width * scale; i++) {
-    const x = i / scale
-    const distance = (i - first) / scale
-    const dome = 1 - smooth((Math.abs(x - cat - 13) - 10) / 16)
-    const rise = turn * smooth(distance / 8)
-    const lift = rise * (3 + 12 * dome)
-    const hem = rise * (7 + 3 * dome + lag * .3)
-    const top = Math.round((35 - lift) * scale)
-    const bottom = Math.round((66 - hem) * scale)
-    const src = bedX + width - 1 - Math.floor(distance)
-    const trim = distance < cuff
-    const start = trim ? -1 : 6
-    pen.drawImage(image, src, bedY + start, 1, 30 - start, i, top, 1, bottom - top)
-    pen.drawImage(image, src, bedY + 30, 1, 7, i, bottom, 1, 7 * scale)
-  }
-}
-
 const face = [
   'x         x',
   'xox     xox',
@@ -345,54 +302,55 @@ export function initRoomItems(themeCanvas) {
   const bed = room.querySelector('.bed')
   const blind = themeCanvas(room.querySelector('.shade'))
   const curtains = themeCanvas(windowFrame.querySelector('canvas'))
-  const quilt = themeCanvas(bed.querySelector('canvas'))
+  const underlay = themeCanvas(bed.querySelector('.bed-underlay'))
+  const catLayer = themeCanvas(bed.querySelector('.bed-cat'))
+  const cloth = themeCanvas(bed.querySelector('.bed-cloth'))
   const handles = [...room.querySelectorAll('.curtain')]
-  const rail = spring(), swing = spring(), blanket = spring()
+  const rail = spring(), swing = spring()
   const folds = handles.map(() => ({ ...spring(), trail: spring() }))
-  const foldEdge = spring(), hem = spring()
   let width, height, bedWidth, cat, petTime = -Infinity
-  let frame, last, lastDrape, art
+  let frame, last, lastDrape, art, sheet
+  let catDirty = false, catPet = false
   const pull = room.querySelector('#blind')
+  const catButton = room.querySelector('#pet-cat')
 
   function paint(now) {
     const age = (now - petTime) / 1000
-    bed.classList.toggle('pet', age < 1.9)
-    if (!art) return
-    const end = 5 + Math.round(clamp(rail.position) * (height - 9))
-    surface(blind, width, height, (pixel, night, pen) => {
-      pen.save()
-      pen.clip(art.opening)
-      drawBlind(pixel, night, width, height, end, swing.position)
-      pen.restore()
-    })
-    pull.style.top = 'calc(' + Math.min(height - 27, end - 4) + ' * var(--u))'
-    // Skip the pleats entirely during a tail flick or a tug on the quilt.
-    const drape = [width, ...folds.flatMap(fold => [fold.position, fold.trail.position])].join()
-    if (drape !== lastDrape) {
-      lastDrape = drape
-      surface(curtains, (width + 22) * resolution, height + 12, (_, night, pen) => {
-        folds.forEach((fold, i) => drawCurtain(pen, art, night, i, fold))
-        const leaves = art.ivy[Number(night)]
-        pen.drawImage(leaves, 0, 0, pen.canvas.width, leaves.height)
-      })
-      handles.forEach((button, i) => {
-        const reach = 14 + clamp(folds[i].position) * (width / 2 - 14)
-        button.style.width = 'calc(' + (11 + reach) + ' * var(--u))'
+    const petting = age < 1.9
+    bed.classList.toggle('pet', petting)
+    if (sheet && (petting || catDirty || catPet)) {
+      catPet = petting
+      catDirty = false
+      surface(catLayer, bedWidth + 1, 84, (pixel, night, pen) => {
+        pen.drawImage(sheet.themes[Number(night)].cat, 0, 0)
+        if (petting) pet(pixel, night, cat, age)
       })
     }
-    const pullX = clamp(foldEdge.position) * (bedWidth - cuff)
-    const lag = clamp((foldEdge.position - hem.position) * bedWidth, -10, 10)
-    const covered = bedWidth - pullX <= cat + 27
-    catButton.hidden = covered
-    bed.classList.toggle('covered', covered)
-    bed.style.setProperty('--lift', 'calc(' + (covered ? 16 : 1) + ' * var(--u))')
-    surface(quilt, (bedWidth + 1) * resolution, 84 * resolution, (pixel, night, pen) => {
-      pen.save()
-      pen.scale(resolution, resolution)
-      if (!covered && age < 1.9) pet(pixel, night, cat, age)
-      pen.restore()
-      drawBlanket(pen, art, night, bedWidth, cat, pullX, lag)
-    })
+    if (art) {
+      const end = 5 + Math.round(clamp(rail.position) * (height - 9))
+      surface(blind, width, height, (pixel, night, pen) => {
+        pen.save()
+        pen.clip(art.opening)
+        drawBlind(pixel, night, width, height, end, swing.position)
+        pen.restore()
+      })
+      pull.style.top = 'calc(' + Math.min(height - 27, end - 4) + ' * var(--u))'
+      // Skip the pleats entirely during a tail flick or a curtain drag.
+      const drape = [width, ...folds.flatMap(fold => [fold.position, fold.trail.position])].join()
+      if (drape !== lastDrape) {
+        lastDrape = drape
+        surface(curtains, (width + 22) * resolution, height + 12, (_, night, pen) => {
+          folds.forEach((fold, i) => drawCurtain(pen, art, night, i, fold))
+          const leaves = art.ivy[Number(night)]
+          pen.drawImage(leaves, 0, 0, pen.canvas.width, leaves.height)
+        })
+        handles.forEach((button, i) => {
+          const reach = 14 + clamp(folds[i].position) * (width / 2 - 14)
+          button.style.width = 'calc(' + (11 + reach) + ' * var(--u))'
+        })
+      }
+    }
+    if (blanket.dirty()) blanket.render()
   }
 
   function simulate(dt) {
@@ -404,12 +362,7 @@ export function initRoomItems(themeCanvas) {
       fold.trail.target = fold.position
       if (step(fold.trail, dt, 320, 30)) moving = true
     }
-    if (step(blanket, dt, 190, 26)) moving = true
-    // Filter gaps between pointer events, then let the heavier hem catch up.
-    foldEdge.target = blanket.position
-    if (step(foldEdge, dt, 1600, 70)) moving = true
-    hem.target = foldEdge.position
-    if (step(hem, dt, 240, 24)) moving = true
+    if (blanket.step(dt)) moving = true
     return moving
   }
 
@@ -442,10 +395,7 @@ export function initRoomItems(themeCanvas) {
       const box = button.getBoundingClientRect()
       folds[i].grip = (event.clientY - box.top) / box.height
     }))
-  handle(room.querySelector('#blanket'), blanket, 'clientX',
-    () => -bed.getBoundingClientRect().width * (bedWidth - cuff) / bedWidth, animate)
   let sleep
-  const catButton = room.querySelector('#pet-cat')
   function wakeCat() {
     cue('pet')
     petTime = performance.now()
@@ -453,13 +403,14 @@ export function initRoomItems(themeCanvas) {
     sleep = setTimeout(animate, 1950)
     animate()
   }
-  // Browsers can suppress the next synthetic click immediately after a drag.
-  catButton.onpointerup = event => {
-    if (event.isPrimary && event.button === 0 && event.pointerType === 'touch') wakeCat()
-  }
-  catButton.onclick = event => {
-    if (event.pointerType !== 'touch') wakeCat()
-  }
+  const blanket = createBlanket({
+    layers: cloth,
+    button: room.querySelector('#blanket'),
+    catButton,
+    bed,
+    wake: wakeCat,
+    request: animate
+  })
   reduced.addEventListener('change', animate)
   new ResizeObserver(async () => {
     const win = getComputedStyle(windowFrame)
@@ -468,17 +419,32 @@ export function initRoomItems(themeCanvas) {
     if (!room.offsetWidth || next === width) return
     width = next
     height = Number(win.getPropertyValue('--h'))
-    bedWidth = Number(cover.getPropertyValue('--w'))
-    cat = Number(cover.getPropertyValue('--cat'))
+    const nextBedWidth = Number(cover.getPropertyValue('--w'))
+    const nextCat = Number(cover.getPropertyValue('--cat'))
     art = null
     lastDrape = null
-    const textures = await clothTextures(room, win, cover, height)
+    const [textures, nextSheet] = await Promise.all([
+      clothTextures(room, win, cover, height),
+      loadBedSheet(nextBedWidth)
+    ])
     if (width !== next) return
     art = textures
+    bedWidth = nextBedWidth
+    cat = nextCat
+    sheet = nextSheet
     art.opening = new Path2D()
     for (let y = 0; y < height; y++) {
       const margin = Math.max(0, art.lengths[y + 6] - 11)
       art.opening.rect(margin, y, width - 2 * margin, 1)
+    }
+    if (sheet) {
+      blanket.prepare(sheet, bedWidth)
+      surface(underlay, bedWidth + 1, 84, (_, night, pen) => {
+        pen.drawImage(sheet.themes[Number(night)].base, 0, 0)
+      })
+      catDirty = true
+      catPet = false
+      blanket.render()
     }
     paint(performance.now())
   }).observe(room)

@@ -259,8 +259,10 @@
             <div class="desk-keys" aria-hidden="true"></div>
             <span class="room-note" aria-hidden="true">fix bug<br>git push<br>feed cat</span>
             <div class="bed">
-              <canvas aria-hidden="true"></canvas>
-              <button id="blanket" aria-label="Tuck in the cat" aria-pressed="false" title="Drag left to cover the cat, right to uncover"></button>
+              <canvas class="bed-underlay" aria-hidden="true"></canvas>
+              <canvas class="bed-cat" aria-hidden="true"></canvas>
+              <canvas class="bed-cloth" aria-hidden="true"></canvas>
+              <button id="blanket" aria-label="Tuck in or uncover the cat" aria-pressed="false" title="Drag a blanket edge to tuck in or uncover the cat"></button>
               <button id="pet-cat" aria-label="Pet the cat" title="Pet the cat"></button>
               <span class="cat-nap" aria-hidden="true">z</span>
             </div>
@@ -270,7 +272,7 @@
             <button class="print framed" data-frame="0"><canvas width="36" height="24"></canvas></button>
           </div>
         </div>
-        <p class="camera-hint">Drag the curtains, blind or blanket. Tap the cat or pick a photo.</p>
+        <p class="camera-hint">Drag the curtains, blind or a blanket edge. Tap the cat or pick a photo.</p>
       </div>
       <div id="viewer" hidden>
       <button id="back-room" type="button">← Back to room</button>

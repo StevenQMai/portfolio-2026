@@ -23,6 +23,14 @@ for (const [, page] of html.matchAll(/<section id="(\w+)" hidden>/g)) {
 for (const dir of ['career', 'pics']) {
   await cp('assets/' + dir, 'dist/assets/' + dir, { recursive: true })
 }
+// The interactive bed loads its layered sprite sheets at runtime.
+await mkdir('dist/assets/art', { recursive: true })
+for (const layout of ['wide', 'mid', 'tall']) {
+  for (const theme of ['day', 'night']) {
+    const file = `bed-${layout}-${theme}.png`
+    await cp('assets/art/' + file, 'dist/assets/art/' + file)
+  }
+}
 for (const pkg of ['matter-js', '@fontsource-variable/source-serif-4']) {
   await cp('node_modules/' + pkg + '/LICENSE', 'dist/assets/' + pkg.split('/').at(-1) + '-LICENSE.txt')
 }

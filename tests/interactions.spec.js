@@ -151,7 +151,9 @@ test('room art, window and lake print fade together and reverse without flashing
     getComputedStyle(el, '::after').opacity,
     ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
   ].map(Number))
-  const day = Array(6).fill(0)
+  // The room pseudo-layer plus day/night copies of the blind, curtains and
+  // three bed layers all cross-fade as one.
+  const day = Array(8).fill(0)
   expect(await opacity()).toEqual(day)
   await toggle.click()
   // Seek the actual CSS transitions to the midpoint rather than sleeping.
@@ -166,7 +168,7 @@ test('room art, window and lake print fade together and reverse without flashing
   await toggle.click()
   await expect.poll(opacity).toEqual(day)
   await toggle.click()
-  await expect.poll(opacity).toEqual(Array(6).fill(1))
+  await expect.poll(opacity).toEqual(Array(8).fill(1))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
   expect(await opacity()).toEqual(day)
