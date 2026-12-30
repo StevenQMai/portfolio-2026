@@ -216,6 +216,27 @@ test('the house pan, photo pickup and return settle without leaving overlays', a
   await expect(page.locator('.landscape')).toHaveCSS('opacity', '1')
 })
 
+test('mobile pans the house into view before the room zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/experience')
+  const panorama = page.locator('.panorama')
+  const original = await panorama.boundingBox()
+  expect(original.x + original.width * 99 / 640).toBeLessThan(0)
+  await page.locator('#more').click()
+  await page.locator('nav a[href="/pics"]').click()
+  await panorama.evaluate(el => {
+    const zoom = el.getAnimations().find(a => a.effect.getKeyframes()[0].transform)
+    zoom.pause()
+    // One third of the elapsed time lands near the .23 keyframe after easing.
+    zoom.currentTime = zoom.effect.getTiming().duration / 3
+  })
+  const reveal = await panorama.boundingBox()
+  expect(reveal.x).toBeLessThanOrEqual(0)
+  expect(reveal.width).toBeLessThan(original.width * 1.2)
+  expect((await page.locator('.house-light').boundingBox()).x).toBeGreaterThan(40)
+})
+
 test('the house zoom extends beyond the banner and cleans up after a reversal', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/experience')
