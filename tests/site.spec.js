@@ -313,6 +313,37 @@ test('room theme tendrils lift pieces and shake without widening the phone viewp
   }
 })
 
+test('interrupted theme tendrils burn away in both directions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme })
+    await page.goto('/projects')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const toggle = page.locator('#theme-toggle')
+    const { x, y, width, height } = await toggle.boundingBox()
+    const tap = () => page.mouse.click(x + width / 2, y + height / 2)
+    await tap()
+    const glowing = () => page.evaluate(() => {
+      const canvas = document.querySelector('.ink-tendrils')
+      if (!canvas) return 0
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let bright = 0, total = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue
+        total++
+        if (pixels[i] > 220) bright++
+      }
+      return bright || -total
+    })
+    await expect.poll(glowing).toBeLessThan(-100)
+    await tap()
+    await expect.poll(glowing, { intervals: [25] }).toBeGreaterThan(0)
+    await expect(page.locator('.ink-tendrils')).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.evaluate(() => localStorage.removeItem('theme'))
+  }
+})
+
 test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto('/#intro')

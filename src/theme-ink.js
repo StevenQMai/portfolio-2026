@@ -86,7 +86,17 @@ function stain(cx, cy, width, height, pieces, dark) {
 
   // A single clip path of horizontal runs keeps both snapshots at their
   // native resolution. Only the advancing edge uses the pixel grid.
-  return progress => {
+  let burn, previousHeat = 0
+  return (progress, heat = 0, scatter) => {
+    if (heat > 0) {
+      // Fixed noise keeps a burned-away pixel from reappearing next frame.
+      burn ??= Float32Array.from(times, () => rand() ** 3)
+      const step = (dark ? 1 : -1) * (heat - previousHeat) * last * .35
+      previousHeat = heat
+      for (let i = 0; i < times.length; i++) {
+        times[i] += step * burn[i]
+      }
+    }
     if (progress <= 0) return 'M0 0Z'
     if (progress >= 1) return 'M0 0H' + width + 'V' + height + 'H0Z'
     const t = progress * last
@@ -97,6 +107,10 @@ function stain(cx, cy, width, height, pieces, dark) {
         if (times[row + x] >= t) { x++; continue }
         const start = x
         while (x < w && times[row + x] < t) x++
+        if (scatter && rand() < .09) {
+          const edge = rand() < .5 ? start : x
+          if (edge > 0 && edge < w) scatter(edge * size, y * size, heat)
+        }
         path += 'M' + start * size + ' ' + y * size + 'H' + x * size + 'v' + size + 'H' + start * size + 'Z'
       }
     }
@@ -124,7 +138,8 @@ export function spreadInk(button, change) {
   path.setAttribute('d', paper + draw(dark ? 0 : 1))
   document.body.append(svg)
 
-  let frame, applied = false
+  let frame, applied = false, dissolving = false, elapsed = 0
+  const duration = 1850
   function apply() {
     if (applied) return
     applied = true
@@ -135,14 +150,30 @@ export function spreadInk(button, change) {
   const transition = document.startViewTransition(apply)
   const events = new AbortController()
   function undo() {
-    // Restore the live page before lifting the mask on a rapid second tap.
+    if (dissolving) {
+      stop()
+      return spreadInk(button, change)
+    }
+    dissolving = true
     apply()
-    change()
-    stop()
+    if (!elapsed || reduced.matches) return stop()
+    cancelAnimationFrame(frame)
+    const start = document.timeline.currentTime
+    const dissolve = tendrils.dissolve()
+    function sizzle(now) {
+      const heat = (now - start) / 480
+      if (heat >= 1) return stop()
+      const time = elapsed * (1 - heat) ** 2
+      path.setAttribute('d', paper + draw(spread(dark ? time : 1 - time), heat, dissolve.scatter))
+      dissolve.paint(heat, time * duration)
+      frame = requestAnimationFrame(sizzle)
+    }
+    frame = requestAnimationFrame(sizzle)
   }
   function stop() {
     if (undoInk !== undo) return
     apply()
+    if (dissolving) change()
     transition.skipTransition()
     events.abort()
     cancelAnimationFrame(frame)
@@ -165,12 +196,12 @@ export function spreadInk(button, change) {
   }, { signal: events.signal, capture: true })
   transition.finished.then(stop, stop)
   transition.ready.then(() => {
-    if (undoInk !== undo) return
-    const duration = 1850
+    if (undoInk !== undo || dissolving) return
     tendrils.start(duration)
     const start = document.timeline.currentTime
     function paint(now) {
       const t = Math.max(0, now - start) / duration
+      elapsed = t
       if (t >= 1) return stop()
       const phase = dark ? t : 1 - t
       // Let the leading strands reach the paper before the stain catches up.

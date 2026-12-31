@@ -184,6 +184,47 @@ export function inkTendrils(cx, cy, dark) {
       ctx.clearRect(-cx, -cy, width, height)
       for (const item of items) strand(ctx, item, phase)
     },
+    dissolve() {
+      // Settle the grabbed pieces without replaying the camera shake.
+      const lifts = animations.slice(animations.length - items.length)
+      for (const animation of animations) animation.pause()
+      for (const animation of animations) animation.currentTime = 0
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const pixels = image.data
+      const ash = [], sparks = []
+      function scatter(x, y, life) {
+        sparks.push({ x: x / pixel, y: y / pixel, life })
+      }
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue
+        const x = i / 4 % canvas.width, y = Math.floor(i / 4 / canvas.width)
+        const life = .12 + Math.random() * .38 + y / canvas.height * .22
+        ash.push({ i, life, alpha: pixels[i + 3] })
+        if (Math.random() < .035) sparks.push({ x, y, life })
+      }
+      ctx.resetTransform()
+      function paint(heat, time) {
+        for (const lift of lifts) lift.currentTime = time
+        for (const { i, life, alpha } of ash) {
+          const glow = clamp((heat - life + .14) / .14)
+          if (glow > 0) {
+            pixels[i] = 255
+            pixels[i + 1] = 142 + glow * 90
+            pixels[i + 2] = 66 + glow * 100
+          }
+          pixels[i + 3] = alpha * (1 - glow)
+        }
+        ctx.putImageData(image, 0, 0)
+        for (const { x, y, life } of sparks) {
+          const age = (heat - life) / .28
+          if (age <= 0 || age >= 1) continue
+          ctx.globalAlpha = (1 - age) * clamp((1 - heat) * 5)
+          ctx.fillStyle = age < .4 ? '#fff2ad' : '#f59149'
+          ctx.fillRect(Math.round(x + sin(x + age * 4) * 2), Math.round(y - age * 12), 1, 1)
+        }
+      }
+      return { scatter, paint }
+    },
     remove() {
       for (const animation of animations) animation.cancel()
       separate(false)
