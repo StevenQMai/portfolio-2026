@@ -281,8 +281,11 @@ html:has(#reading[open]) { overflow: hidden; }
 .picture p { color: var(--pencil); rotate: -2deg; margin-top: 2.3cqw; }
 .writing {
   position: absolute;
-  inset: 7% 10% 8%;
-  overflow: auto;
+  /* Leave space for italic overhangs and the rotated margin sketch. */
+  inset: 7% 8% 8%;
+  padding-inline: 2%;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
   scrollbar-width: thin;
   overscroll-behavior: contain;
   line-height: 1.3;
