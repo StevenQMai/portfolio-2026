@@ -108,7 +108,7 @@ function fireflies(t) {
 
 let weather = { type: 'clear' }
 let lastActivity = performance.now()
-let reflectedNight, eggs, midnight
+let eggs, midnight
 
 function draw(t, visitTime = t) {
   const night = document.documentElement.dataset.theme === 'dark'
@@ -122,7 +122,7 @@ function draw(t, visitTime = t) {
     else birds(t)
   }
   if (night && weather.type !== 'storm') fireflies(t)
-  ripples(t, reflectedNight ?? night)
+  ripples(t, night)
   eggs.beginFrame()
   leaves(t, night)
   const glance = (t + 6) % 23
@@ -137,7 +137,7 @@ function draw(t, visitTime = t) {
 }
 
 export function initLandscape() {
-  initSeasons(panorama, refresh => changeSky(document.documentElement.dataset.theme, refresh))
+  initSeasons(panorama, changeSeason)
   initGuide()
   const hour = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York', hourCycle: 'h23', hour: 'numeric'
@@ -243,25 +243,27 @@ function artwork(theme) {
   return panorama.querySelector('.season-' + name) || panorama.querySelector('.' + name)
 }
 
-export function changeSky(theme, refreshSeason) {
+export function stopSeasonWipe() {
   cancelAnimationFrame(wipeFrame)
-  const previous = document.documentElement.dataset.theme
-  const source = artwork(previous)
-  if (reduced.matches || source.naturalWidth === 0 || artwork(theme).naturalWidth === 0 ||
-      panorama.getBoundingClientRect().bottom <= 0) {
-    reflectedNight = undefined
+  sky.remove()
+}
+
+function changeSeason(refreshSeason) {
+  cancelAnimationFrame(wipeFrame)
+  const theme = document.documentElement.dataset.theme
+  const source = artwork(theme)
+  if (reduced.matches || source.naturalWidth === 0 || panorama.getBoundingClientRect().bottom <= 0) {
     sky.remove()
-    refreshSeason?.()
+    refreshSeason()
     return
   }
-  if (previous !== theme) reflectedNight ??= previous === 'dark'
   if (!sky.isConnected) {
     paint.clearRect(0, 0, sky.width, sky.height)
     paint.drawImage(source, 0, 0)
     panorama.insertBefore(sky, student)
   }
   // Seasonal recoloring reuses the same canvases, so capture the old scene first.
-  refreshSeason?.()
+  refreshSeason()
   const target = artwork(theme)
 
   // Switch one artwork pixel at a time, with a single canvas write per frame.
@@ -284,9 +286,7 @@ export function changeSky(theme, refreshSeason) {
   const start = performance.now()
   function reveal(now) {
     const edge = (now - start) / 800 * (sky.height + band)
-    if (edge > 73 + band / 2 + lag) reflectedNight = undefined
     if (reduced.matches || edge >= sky.height + band + lag + 4) {
-      reflectedNight = undefined
       sky.remove()
       return
     }

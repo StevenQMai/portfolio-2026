@@ -142,7 +142,7 @@ test('room art survives failed image requests across layouts and themes', async 
   }
 })
 
-test('room art, window and lake print fade together and reverse without flashing', async ({ page }) => {
+test('room layers switch together under the ink without a separate fade', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto('/pics')
   const bedroom = page.locator('.bedroom')
@@ -152,19 +152,14 @@ test('room art, window and lake print fade together and reverse without flashing
     ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
   ].map(Number))
   // The room pseudo-layer plus day/night copies of the blind, curtains and
-  // three bed layers, CRT and PS5 all cross-fade as one.
+  // three bed layers, CRT and PS5 all switch as one.
   const day = Array(10).fill(0)
   expect(await opacity()).toEqual(day)
   await toggle.click()
-  // Seek the actual CSS transitions to the midpoint rather than sleeping.
-  await bedroom.evaluate(el => {
-    for (const animation of el.getAnimations({ subtree: true })) {
-      if (animation.transitionProperty !== 'opacity') continue
-      animation.pause()
-      animation.currentTime = 350
-    }
-  })
-  for (const value of await opacity()) expect(value).toBeCloseTo(.5, 2)
+  await expect(page.locator('.ink-tendrils')).toBeAttached()
+  expect(await opacity()).toEqual(Array(10).fill(1))
+  expect(await bedroom.evaluate(el => el.getAnimations({ subtree: true })
+    .some(animation => animation.transitionProperty === 'opacity'))).toBe(false)
   await toggle.click()
   await expect.poll(opacity).toEqual(day)
   await toggle.click()

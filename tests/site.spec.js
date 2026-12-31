@@ -283,21 +283,49 @@ test('ink spreads from the theme switch and retreats to it on mobile', async ({ 
   }
 })
 
+test('room theme tendrils lift pieces and shake without widening the phone viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.goto('/pics')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const direction of ['normal', 'reverse']) {
+    await page.locator('#theme-toggle').click()
+    await expect.poll(() => page.evaluate(() => {
+      const canvas = document.querySelector('.ink-tendrils')
+      if (!canvas) return
+      const motions = document.getAnimations().map(a => a.effect)
+      const pulls = motions.filter(effect => effect.pseudoElement?.startsWith('::view-transition-image-pair(ink-piece-'))
+      const shake = motions.find(effect => effect.pseudoElement === '::view-transition')
+      if (!shake || pulls.length < 4) return
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+      return {
+        visible: pixels.data.some(value => value > 0),
+        direction: pulls[0].getTiming().direction,
+        width: document.body.scrollWidth
+      }
+    })).toEqual({ visible: true, direction, width: 390 })
+    await expect(page.locator('.ink-tendrils')).toHaveCount(0)
+    await expect(page.locator('[style*="ink-piece-"]')).toHaveCount(0)
+  }
+})
+
 test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto('/#intro')
   const toggle = page.locator('#theme-toggle')
-  const wipe = page.locator('.sky-wipe')
+  const wipe = page.locator('#ink-mask')
   await toggle.click()
-  await expect(wipe).toBeVisible()
-  await expect(page.locator('.night')).toBeHidden()
+  await expect(wipe).toBeAttached()
+  await expect(page.locator('.sky-wipe')).toHaveCount(0)
   await toggle.click()
   await expect(wipe).toHaveCount(0)
+  await expect(page.locator('.ink-tendrils')).toHaveCount(0)
   await expect(page.locator('.day')).toHaveCSS('opacity', '1')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
   await expect(wipe).toHaveCount(0)
   await expect(page.locator('#ink-mask')).toHaveCount(0)
+  await expect(page.locator('.ink-tendrils')).toHaveCount(0)
   await expect(page.locator('.night')).toHaveCSS('opacity', '1')
 })
 

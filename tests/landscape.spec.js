@@ -118,25 +118,15 @@ test('after a minute of inactivity the student stretches, sleeps and wakes on in
   await expect.poll(pose).toBe(working)
 })
 
-test('the seasonal theme wipe reaches the sky before its reflection', async ({ page }) => {
+test('theme ink cancels an active season wipe without starting another', async ({ page }) => {
   await page.route(station, route => route.abort())
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
-  await page.clock.install({ time: new Date('2026-04-10T14:00:00Z') })
+  await page.clock.setFixedTime(new Date('2026-04-10T14:00:00Z'))
   await page.goto('/#intro')
-  await page.clock.pauseAt(new Date('2026-04-10T14:00:10Z'))
-  await page.locator('#theme-toggle').dispatchEvent('click')
-  await page.clock.runFor(410)
-  const result = await page.evaluate(() => {
-    function pixel(layer, y) {
-      return document.querySelector(layer).getContext('2d').getImageData(396, y, 1, 1).data.join()
-    }
-    return {
-      sky: pixel('.sky-wipe', 28) === pixel('.season-night', 28),
-      lake: pixel('.sky-wipe', 75) === pixel('.season-day', 75)
-    }
-  })
-  expect(result).toEqual({ sky: true, lake: true })
-  await page.clock.runFor(600)
+  await page.locator('.coin-btn').click()
+  await expect(page.locator('.sky-wipe')).toBeVisible()
+  await page.locator('#theme-toggle').click()
+  await expect(page.locator('.ink-tendrils')).toBeAttached()
   await expect(page.locator('.sky-wipe')).toHaveCount(0)
   await expect(page.locator('.season-night')).toBeVisible()
 })

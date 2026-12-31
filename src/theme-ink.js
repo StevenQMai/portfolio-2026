@@ -1,9 +1,12 @@
+import { inkTendrils } from './ink-tendrils.js'
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let undoInk
+const spread = phase => phase ** 1.42
 
 // Compute an arrival time for each artwork pixel once. Thin veins run ahead
 // of the main stain, then bleed into the surrounding paper from both sides.
-function stain(cx, cy, width, height) {
+function stain(cx, cy, width, height, pieces) {
   const size = Math.max(3, Math.ceil(Math.max(width, height) / 300))
   const w = Math.ceil(width / size), h = Math.ceil(height / size)
   const ox = cx / size, oy = cy / size
@@ -64,6 +67,22 @@ function stain(cx, cy, width, height) {
     last = Math.max(last, times[p])
   }
 
+  // Keep a little paper under each lifted piece until it has travelled
+  // away. Otherwise a second copy can show through a fast vein of ink.
+  for (const piece of pieces) {
+    const x = ox + piece.x / size, y = oy + piece.y / size
+    const rx = piece.width / (2 * size), ry = piece.height / (2 * size)
+    const release = spread(piece.grip + piece.pull * .76)
+    for (let j = Math.max(0, Math.floor(y - ry - 9)); j < Math.min(h, y + ry + 9); j++) {
+      for (let i = Math.max(0, Math.floor(x - rx - 9)); i < Math.min(w, x + rx + 9); i++) {
+        const edge = Math.hypot(Math.max(0, Math.abs(i - x) - rx), Math.max(0, Math.abs(j - y) - ry))
+        const fringe = edge / (3 + 6 * rand())
+        const p = j * w + i
+        times[p] = Math.max(times[p], last * (release + .065 * rand()) * (1 - fringe))
+      }
+    }
+  }
+
   // A single clip path of horizontal runs keeps both snapshots at their
   // native resolution. Only the advancing edge uses the pixel grid.
   return progress => {
@@ -86,11 +105,14 @@ function stain(cx, cy, width, height) {
 
 export function spreadInk(button, change) {
   if (undoInk) return undoInk()
-  if (reduced.matches || !document.startViewTransition || document.hidden) return change()
+  if (reduced.matches || document.hidden || !document.startViewTransition ||
+      !('pseudoElement' in KeyframeEffect.prototype)) return change()
   const root = document.documentElement
   const box = button.getBoundingClientRect()
   const dark = root.dataset.theme === 'light'
-  const draw = stain(box.left + box.width / 2, box.top + box.height / 2, innerWidth, innerHeight)
+  const x = box.left + box.width / 2, y = box.top + box.height / 2
+  const tendrils = inkTendrils(x, y, dark)
+  const draw = stain(x, y, innerWidth, innerHeight, tendrils.items)
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('style', 'position:fixed;width:0;height:0;pointer-events:none')
   svg.setAttribute('aria-hidden', 'true')
@@ -106,6 +128,7 @@ export function spreadInk(button, change) {
     if (applied) return
     applied = true
     root.classList.add('inking')
+    tendrils.capture()
     change()
   }
   const transition = document.startViewTransition(apply)
@@ -122,6 +145,7 @@ export function spreadInk(button, change) {
     transition.skipTransition()
     events.abort()
     cancelAnimationFrame(frame)
+    tendrils.remove()
     root.classList.remove('inking')
     svg.remove()
     undoInk = undefined
@@ -141,11 +165,16 @@ export function spreadInk(button, change) {
   transition.finished.then(stop, stop)
   transition.ready.then(() => {
     if (undoInk !== undo) return
-    const start = performance.now()
+    const duration = 1850
+    tendrils.start(duration)
+    const start = document.timeline.currentTime
     function paint(now) {
-      const t = (now - start) / 1350
+      const t = Math.max(0, now - start) / duration
       if (t >= 1) return stop()
-      path.setAttribute('d', paper + draw(dark ? t : 1 - t))
+      const phase = dark ? t : 1 - t
+      // Let the leading strands reach the paper before the stain catches up.
+      path.setAttribute('d', paper + draw(spread(phase)))
+      tendrils.paint(phase)
       frame = requestAnimationFrame(paint)
     }
     frame = requestAnimationFrame(paint)
