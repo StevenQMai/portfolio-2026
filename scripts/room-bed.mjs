@@ -11,13 +11,13 @@ const layouts = [
 const palettes = {
   day: {
     cat: ['fa9c35', 'ffca62', 'ac4a2d', '773d30', 'db6533', '272337', 'ffe8a6', 'fff5df'],
-    oak: ['302337', '543044', '834539', 'ad6240', 'dc9050', 'ffcf7e'],
+    steel: ['212337', '373f55', '536278', '788fa0', 'a8c5c9', 'e0eee4'],
     linen: ['564154', '99808a', 'ceb4a5', 'ead4b3', 'fff0ce', 'fffbdc'],
     wool: ['462337', '772c3c', 'a6373e', 'bd4541', 'd75b49', 'f38a60']
   },
   night: {
     cat: ['c97f33', 'cda457', '8b3e2d', '61342f', 'b05432', '222035', 'cdbb8c', 'cdc6b9'],
-    oak: ['121326', '272039', '492b40', '69384a', '985052', 'c87862'],
+    steel: ['101326', '242941', '384462', '53698b', '7f98b0', 'b3c9d9'],
     linen: ['25243d', '444561', '676985', '8585a0', 'adaac0', 'd9c9c1'],
     wool: ['20162e', '401d39', '60223e', '772c43', '953e4c', 'bd5a56']
   }
@@ -45,28 +45,26 @@ for (const layout of layouts) {
         pen.fillStyle = '#' + color
         pen.fillRect(x, y, w, h)
       }
-      const { oak, linen, wool } = palette
+      const { steel, linen, wool } = palette
       const narrow = layout.name === 'tall'
       const head = frame - 10
       const back = bed - (narrow ? 16 : 23)
 
-      // The backboard hides the old cushion baked into the wall art.
-      rect(back, 16, frame - back, 49, oak[0])
-      rect(back + 1, 17, head - back, 44, oak[2])
-      rect(back + 1, 17, head - back, 2, oak[4])
-      rect(back + 2, 19, head - back, 1, oak[3])
-      for (let x = back + 8; x < head; x += 9) {
-        rect(x, 21, 1, 15, oak[1])
-        rect(x + 1, 21, 1, 15, oak[3])
-      }
+      // A pressed steel headboard with a rolled top and capped upright.
+      rect(back, 16, frame - back, 49, steel[0])
+      rect(back + 1, 17, head - back, 44, steel[2])
+      rect(back + 1, 17, head - back, 1, steel[5])
+      rect(back + 1, 18, head - back, 2, steel[3])
       const cap = narrow ? 10 : 2
-      rect(head - 1, cap, 11, 66 - cap, oak[0])
-      rect(head, cap + 1, 8, 64 - cap, oak[2])
-      rect(head + 1, cap + 1, 3, 62 - cap, oak[3])
-      rect(head - 4, cap, 14, 6, oak[0])
-      rect(head - 3, cap + 1, 12, 1, oak[5])
-      rect(head - 3, cap + 2, 12, 2, oak[4])
-      rect(head - 3, cap + 4, 12, 1, oak[2])
+      rect(head - 1, cap, 11, 66 - cap, steel[0])
+      for (const [offset, size, tone] of [[0, 2, 3], [2, 1, 5], [3, 2, 4], [5, 2, 2], [7, 2, 1]]) {
+        rect(head + offset, cap + 2, size, 63 - cap, steel[tone])
+      }
+      rect(head - 4, cap, 14, 6, steel[0])
+      rect(head - 3, cap + 1, 12, 1, steel[4])
+      rect(head - 3, cap + 2, 12, 2, steel[2])
+      rect(head - 2, cap + 2, 3, 2, steel[3])
+      rect(head, 59, 9, 2, steel[1])
 
       // A single continuous mattress, with a welt around the top face,
       // short creases in the fitted sheet and a shadow above the side rail.
@@ -105,24 +103,22 @@ for (const layout of layouts) {
       pillow(back + 5, 18, head - back - 6, 17, 3)
       pillow(back + 1, 26, head - back - (narrow ? 3 : 9), 15, 4)
 
-      // Square feet and a solid oak rail with end grain and brass pegs.
-      rect(0, 65, frame, 13, oak[0])
-      rect(1, 66, frame - 2, 9, oak[2])
-      rect(1, 66, frame - 2, 1, oak[5])
-      rect(1, 67, frame - 2, 2, oak[4])
-      rect(1, 69, frame - 2, 4, oak[3])
-      for (let x = 13; x < frame - 20; x += 23) {
-        rect(x, 71, 8, 1, oak[2])
-        rect(x + 6, 70, 6, 1, oak[4])
-      }
+      // Reflective rail, recessed fasteners and dark rubber feet.
+      rect(0, 65, frame, 13, steel[0])
+      rect(1, 66, frame - 2, 10, steel[1])
+      rect(1, 66, frame - 2, 1, steel[5])
+      rect(1, 67, frame - 2, 2, steel[4])
+      rect(1, 69, frame - 2, 3, steel[3])
+      rect(1, 72, frame - 2, 2, steel[2])
       for (const x of [1, frame - 11]) {
-        rect(x, 66, 10, 18, oak[0])
-        rect(x + 1, 67, 7, 15, oak[2])
-        rect(x + 1, 67, 5, 8, oak[3])
-        rect(x + 1, 67, 7, 1, oak[4])
-        rect(x + 2, 78, 2, 4, oak[3])
-        rect(x + 3, 70, 3, 3, oak[1])
-        rect(x + 3, 70, 2, 2, oak[5])
+        rect(x, 66, 10, 18, steel[0])
+        rect(x + 1, 67, 8, 15, steel[2])
+        rect(x + 2, 67, 2, 15, steel[4])
+        rect(x + 7, 67, 2, 15, steel[1])
+        rect(x + 1, 67, 8, 1, steel[5])
+        rect(x + 3, 70, 4, 4, steel[1])
+        rect(x + 4, 71, 2, 2, steel[4])
+        rect(x, 81, 10, 3, steel[0])
       }
 
       // One plain wool blanket. Broad folds and the woven hem travel with

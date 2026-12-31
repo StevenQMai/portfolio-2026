@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 37" shape-rendering="crispEdges">
+  <defs>
+    <g id="front">
+      <path fill="#191a2b" d="M0 0h32v11H0z"/>
+      <path fill="#434960" d="M1 1h30v8H1z"/>
+      <path fill="#34374e" d="M1 6h30v4H1z"/>
+      <path fill="#788399" d="M1 0h30v1H1z"/>
+      <path fill="#171b30" d="M8 2h16v2h-2v1H10V4H8z"/>
+      <path fill="#9eaec1" d="M10 2h12v1H10z"/>
+      <path fill="#5a667f" d="M2 8h2v1H2zm3 0h2v1H5zm3 0h2v1H8z"/>
+    </g>
+  </defs>
+  <path fill="#171829" d="M0 0h32v37H0z"/>
+  <use href="#front"/>
+  <use href="#front" y="13"/>
+  <use href="#front" y="26"/>
+  <path fill="#69ede6" d="M26 7h3v1h-3z"/>
+</svg>

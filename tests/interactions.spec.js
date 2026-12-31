@@ -152,8 +152,8 @@ test('room art, window and lake print fade together and reverse without flashing
     ...Array.from(el.querySelectorAll('.night-layer'), layer => getComputedStyle(layer).opacity)
   ].map(Number))
   // The room pseudo-layer plus day/night copies of the blind, curtains and
-  // three bed layers all cross-fade as one.
-  const day = Array(8).fill(0)
+  // three bed layers, CRT and PS5 all cross-fade as one.
+  const day = Array(10).fill(0)
   expect(await opacity()).toEqual(day)
   await toggle.click()
   // Seek the actual CSS transitions to the midpoint rather than sleeping.
@@ -168,10 +168,75 @@ test('room art, window and lake print fade together and reverse without flashing
   await toggle.click()
   await expect.poll(opacity).toEqual(day)
   await toggle.click()
-  await expect.poll(opacity).toEqual(Array(8).fill(1))
+  await expect.poll(opacity).toEqual(Array(10).fill(1))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
   expect(await opacity()).toEqual(day)
+})
+
+test('the desk photo clears the speakers and both sit on the desktop', async ({ page }) => {
+  await page.goto('/pics')
+  for (const width of [1280, 900, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const desk = await page.locator('.desk-top').boundingBox()
+    const photo = await page.locator('.print.desk').boundingBox()
+    const speakers = await page.locator('#listen').boundingBox()
+    expect(photo.x + photo.width).toBeLessThan(speakers.x)
+    expect(speakers.x + speakers.width).toBeLessThan(desk.x + desk.width)
+    const leftGap = speakers.x - photo.x - photo.width
+    const rightGap = desk.x + desk.width - speakers.x - speakers.width
+    expect(Math.abs(leftGap - rightGap)).toBeLessThan(.15)
+    expect(speakers.width % 2).toBe(0)
+    expect(Math.abs(speakers.y + speakers.height - desk.y)).toBeLessThan(1)
+  }
+})
+
+test('speaker hover previews, click pins and leaving Pics pauses Spotify', async ({ page }) => {
+  await page.route('https://open.spotify.com/embed/iframe-api/v1', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `window.onSpotifyIframeApiReady({
+      createController(target, options, callback) {
+        const events = {}
+        target.textContent = options.uri
+        callback({
+          destroy() { target.remove() },
+          addListener(name, handler) { events[name] = handler },
+          play() {
+            events.playback_update({data: {isPaused: false, playingURI: 'spotify:track:' + '1'.repeat(22)}})
+            target.dataset.state = 'playing'
+          },
+          pause() { events.playback_update({data: {isPaused: true}}); target.dataset.state = 'paused' }
+        })
+        target.onclick = () => events.playback_update({data: {isPaused:false, position:30000, duration:30000}})
+        events.ready()
+      }
+    })`
+  }))
+  await page.goto('/pics')
+  const speakers = page.locator('#listen')
+  const embed = page.locator('.spotify-slot > div')
+  await speakers.hover()
+  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await page.mouse.move(1, 1)
+  await expect(embed).toHaveAttribute('data-state', 'paused')
+  await speakers.hover()
+  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await speakers.click()
+  await page.mouse.move(1, 1)
+  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
+  await page.locator('.prev-track').click()
+  await expect(embed).toHaveText('spotify:track:5JyJsAZyLTD7W5oWLeB0JK')
+  await embed.click()
+  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
+  await page.locator('.next-track').click()
+  await expect(embed).toHaveText('spotify:track:2NfxtzCIrpCmJX5Z2KMdD5')
+  await page.keyboard.press('Escape')
+  await expect(embed).toHaveAttribute('data-state', 'paused')
+  await speakers.press('Enter')
+  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await page.locator('nav a[href="/projects"]').click()
+  await expect(embed).toHaveAttribute('data-state', 'paused')
 })
 
 test('room previews load and each photo returns to its own position', async ({ page }) => {

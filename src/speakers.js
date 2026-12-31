@@ -1,0 +1,134 @@
+﻿import { streamPlaying } from './sound.js'
+
+const speakers = document.querySelector('#listen')
+const player = document.querySelector('#room-player')
+const slot = player.querySelector('.spotify-slot')
+// Keep the order of the linked playlist. A track embed renders its own album art.
+const tracks = [
+  '5kPCZ0PtjOcvDxUSa5kPiu', // Wild
+  '2NfxtzCIrpCmJX5Z2KMdD5', // Myth
+  '24bzJwjGBWtGCs7xKIKQsB', // Wildflower
+  '5JyJsAZyLTD7W5oWLeB0JK'  // PPP
+]
+let index = 0
+let controller, ready = false, pinned = false
+let hoverTimer, loadTimer, loading = false
+
+function playing(active) {
+  if (active === speakers.hasAttribute('data-playing')) return
+  speakers.toggleAttribute('data-playing', active)
+  streamPlaying(active)
+}
+
+function unavailable() {
+  clearTimeout(loadTimer)
+  loading = false
+  ready = false
+  controller?.destroy()
+  controller = null
+  playing(false)
+  slot.textContent = 'Player unavailable. Try opening Spotify directly.'
+}
+
+function createPlayer(api) {
+  const target = document.createElement('div')
+  slot.replaceChildren(target)
+  api.createController(target, { uri: 'spotify:track:' + tracks[index], width: '100%', height: 80 }, embed => {
+    controller = embed
+    embed.addListener('ready', () => {
+      clearTimeout(loadTimer)
+      ready = true
+      loading = false
+      if (!player.hidden) embed.play()
+    })
+    let lastPosition = 0
+    embed.addListener('playback_update', ({ data }) => {
+      if (controller !== embed) return
+      if (player.hidden && !data.isPaused) embed.pause()
+      const { position, duration, isPaused } = data
+      if (!player.hidden && duration > 0 &&
+          (position >= duration || (isPaused && position === 0 && lastPosition >= duration - 1200))) {
+        changeTrack(1)
+        return
+      }
+      lastPosition = position
+      playing(!player.hidden && !data.isPaused && !data.isBuffering)
+    })
+  })
+}
+
+function changeTrack(step) {
+  if (!ready) return
+  index = (index + step + tracks.length) % tracks.length
+  const previous = controller
+  ready = false
+  controller = null
+  previous.destroy()
+  playing(false)
+  openPlayer()
+}
+
+// Load Spotify only on speaker interaction, never during the room transition.
+let spotify
+function openPlayer() {
+  player.hidden = false
+  speakers.setAttribute('aria-expanded', 'true')
+  if (ready) {
+    if (!speakers.hasAttribute('data-playing')) controller.play()
+    return
+  }
+  if (loading) return
+  loading = true
+  slot.textContent = 'Loading Spotify…'
+  loadTimer = setTimeout(unavailable, 12000)
+  if (spotify) return createPlayer(spotify)
+  window.onSpotifyIframeApiReady = api => {
+    spotify = api
+    if (loading) createPlayer(api)
+  }
+  const script = document.createElement('script')
+  script.src = 'https://open.spotify.com/embed/iframe-api/v1'
+  script.onerror = unavailable
+  document.head.append(script)
+}
+
+export function stopSpeakers() {
+  clearTimeout(hoverTimer)
+  pinned = false
+  player.hidden = true
+  speakers.setAttribute('aria-expanded', 'false')
+  speakers.setAttribute('aria-label', 'Play Spotify playlist')
+  speakers.title = 'Hover to preview · Click to keep playing'
+  controller?.pause()
+  playing(false)
+}
+
+export function initSpeakers() {
+  speakers.onpointerenter = event => {
+    if (event.pointerType === 'mouse' && !pinned) hoverTimer = setTimeout(openPlayer, 300)
+  }
+  speakers.onpointerleave = () => {
+    if (!pinned) stopSpeakers()
+  }
+  speakers.onclick = () => {
+    clearTimeout(hoverTimer)
+    if (pinned) return stopSpeakers()
+    pinned = true
+    speakers.setAttribute('aria-label', 'Stop Spotify playlist')
+    speakers.title = 'Stop music'
+    openPlayer()
+  }
+  function close() {
+    stopSpeakers()
+    speakers.focus({ preventScroll: true })
+  }
+  player.querySelector('.close-player').onclick = close
+  player.querySelector('.prev-track').onclick = () => changeTrack(-1)
+  player.querySelector('.next-track').onclick = () => changeTrack(1)
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !player.hidden) close()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopSpeakers()
+  })
+}

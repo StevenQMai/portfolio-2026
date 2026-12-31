@@ -1,5 +1,5 @@
 import snapshot from './activity.json'
-import { streamPlaying } from './sound.js'
+import { initSpeakers, stopSpeakers } from './speakers.js'
 import { leafColors, meadowColors } from './seasons.js'
 import { initRoomItems } from './roomItems.js'
 
@@ -15,34 +15,8 @@ const atlanta = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York',
 let initialized = false
 let activityRequested = false
 let flight, lastMinute, lastPaint = -Infinity
-const listen = document.querySelector('#listen')
-const stream = import.meta.env.VITE_LISTEN_ALONG_URL
-let audio
-
-function initAudio() {
-  if (!stream) return
-  listen.hidden = false
-  listen.onclick = async () => {
-    if (!audio) {
-      audio = new Audio(stream)
-      audio.onplaying = () => streamPlaying(true)
-      audio.onpause = audio.onended = audio.onerror = () => {
-        streamPlaying(false)
-        listen.setAttribute('aria-pressed', 'false')
-      }
-    }
-    if (!audio.paused) return audio.pause()
-    try {
-      await audio.play()
-      listen.setAttribute('aria-pressed', 'true')
-    } catch {
-      listen.title = 'Stream unavailable'
-    }
-  }
-}
-
 export function leaveRoom() {
-  audio?.pause()
+  stopSpeakers()
   flight?.cancel()
 }
 
@@ -213,6 +187,7 @@ function decorate(film, lake, open) {
     print.setAttribute('aria-label', 'Open ' + frame.alt)
     print.addEventListener('click', () => {
       const from = print.getBoundingClientRect()
+      stopSpeakers()
       room.hidden = true
       viewer.hidden = false
       open(i)
@@ -275,7 +250,7 @@ export function enterRoom(film, lake, open, current) {
   viewer.hidden = true
   if (!initialized) {
     initialized = true
-    initAudio()
+    initSpeakers()
     initRoomItems(themeCanvas)
     decorate(film, lake, open)
     // Also update when reduced motion pauses the animation clock.

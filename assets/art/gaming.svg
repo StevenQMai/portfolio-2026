@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 122" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <style>
+    .day { --ink:#19182a; --black:#292a3d; --grey:#55596e; --shell:#faf7ea; --side:#c6cbd9; --shade:#878fa8; --wood:#9a5042; --edge:#df9258; --back:#5d3540; --blue:#3065ba; --red:#b44e4c }
+    .night { --ink:#0d1021; --black:#1c1e36; --grey:#434763; --shell:#c6cee7; --side:#949dbc; --shade:#5c688e; --wood:#573349; --edge:#ab6356; --back:#31243a; --blue:#234596; --red:#79374b }
+  </style>
+  <defs>
+    <g id="gaming">
+      <!-- DualSense grips and central touchpad -->
+      <path fill="var(--ink)" d="M7 0h28v18H7z"/>
+      <path fill="var(--back)" d="M8 1h26v16H8z"/>
+      <path fill="var(--ink)" d="M8 3h2V1h7v1h8V1h7v2h2v3h1v3h1v4h1v5h-6v-2h-2v-2h-2v-1H15v1h-2v2h-2v2H5v-5h1V9h1V6h1z"/>
+      <path fill="var(--side)" d="M9 4h2V2h5v1h10V2h5v2h2v3h1v3h1v4h1v3h-4v-2h-2v-2h-2v-1H14v1h-2v2h-2v2H6v-3h1v-4h1V7h1z"/>
+      <path fill="var(--shell)" d="M9 5h2V3h5v1h10V3h5v2h2v4h1v5h1v2h-2v-2h-2v-2h-2v-2H13v2h-2v2H9v2H7v-2h1V9h1z"/>
+      <path fill="var(--black)" d="M14 9h14v4H14zM12 5h2v2h2v1h-2v2h-2V8h-2V7h2z"/>
+      <path fill="#499aff" d="M16 4h10v3h-1v2h-8V7h-1z"/>
+      <path fill="var(--side)" d="M17 4h8v3h-1v1h-6V7h-1z"/>
+      <path fill="var(--grey)" d="M28 4h2v2h-2zm-2 3h2v2h-2zm4 0h2v2h-2zm-2 2h2v2h-2z"/>
+      <path fill="var(--ink)" d="M14 9h5v4h-5zm9 0h5v4h-5z"/>
+      <path fill="var(--grey)" d="M15 10h3v2h-3zm9 0h3v2h-3z"/>
+      <path fill="var(--shell)" d="M20 10h2v1h-2z"/>
+      <!-- Open console cabinet -->
+      <path fill="var(--ink)" d="M0 17h42v44H0z"/>
+      <path fill="var(--wood)" d="M1 18h40v4H1zm1 5h3v34H2zm35 0h3v34h-3zM2 56h38v3H2z"/>
+      <path fill="var(--edge)" d="M1 18h40v1H1zm1 5h1v33H2zm35 0h1v33h-1zM3 56h36v1H3z"/>
+      <path fill="var(--back)" d="M5 24h31v30H5z"/>
+      <!-- Upright PS5, flared white covers around the dark core -->
+      <path fill="var(--ink)" d="M17 24h18v4h-1v6h-1v19h2v3H16v-3h3V33h-1v-5h-1z"/>
+      <path fill="var(--black)" d="M21 26h10v9h-1v17h-8V35h-1z"/>
+      <path fill="var(--side)" d="M17 24h2v1h2v2h1v3h1v5h1v17h-4V36h-1v-6h-1v-3h-1zM34 24h1v4h-1v7h-1v18h-5V35h1v-5h1v-3h2v-2h2z"/>
+      <path fill="var(--shell)" d="M17 24h2v2h1v3h1v5h1v17h-2V36h-1v-6h-1v-3h-1zM34 24h1v3h-1v4h-1v7h-1v13h-3V35h1v-5h1v-3h1v-2h2z"/>
+      <path fill="#4c9aff" d="M22 28h1v3h1v4h1v13h-1V35h-1v-4h-1zM29 28h1v3h-1v4h-1v13h-1V35h1v-4h1z"/>
+      <path fill="#92f4ff" d="M24 35h1v5h-1zm3 0h1v5h-1z"/>
+      <path fill="var(--ink)" d="M30 41h1v9h-1zM19 27h1v2h-1z"/>
+      <path fill="var(--shade)" d="M25 42h1v2h-1zm0 3h1v2h-1zM19 53h14v1H19z"/>
+      <!-- Blue-spined game cases -->
+      <path fill="var(--ink)" d="M5 35h12v21H5z"/>
+      <path fill="var(--blue)" d="M6 36h3v19H6zm4 0h3v19h-3zm4 2h2v17h-2z"/>
+      <path fill="var(--shell)" d="M6 37h3v3H6zm4 0h3v3h-3zm4 2h2v3h-2zM7 51h1v2H7zm4-2h1v4h-1z"/>
+      <path fill="var(--red)" d="M6 41h3v9H6zm8 2h2v9h-2z"/>
+      <path fill="var(--shade)" d="M10 41h3v7h-3z"/>
+    </g>
+  </defs>
+  <use href="#gaming" class="day"/>
+  <use href="#gaming" class="night" y="61"/>
+</svg>

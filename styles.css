@@ -887,7 +887,7 @@ body:has(#pics:not([hidden]) #room:not([hidden])) main {
   height: calc(var(--height) * var(--u));
   isolation: isolate;
 }
-.bedroom::before, .bedroom::after {
+.bedroom::before, .bedroom::after, .desk-gap::before, .desk-gap::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -900,10 +900,11 @@ body:has(#pics:not([hidden]) #room:not([hidden])) main {
   pointer-events: none;
 }
 /* Keep daylight opaque underneath so the page never shows through mid-fade. */
-.bedroom::after, .night-layer { opacity: 0; pointer-events: none; }
+.bedroom::after, .desk-gap::after, .night-layer { opacity: 0; pointer-events: none; }
 [data-theme="dark"] .night-layer,
+[data-theme="dark"] .desk-gap::after,
 [data-theme="dark"] .bedroom::after { opacity: 1; }
-.changing-theme .bedroom::after, .changing-theme .night-layer {
+.changing-theme .bedroom::after, .changing-theme .desk-gap::after, .changing-theme .night-layer {
   transition: opacity var(--theme-fade);
 }
 .framed .night-layer, .exposure .night-layer { position: absolute; inset: 0; }
@@ -968,9 +969,54 @@ canvas.shade { z-index: 0; pointer-events: none; }
 .bed.covered .cat-nap, .bed.head-covered .cat-nap, .bed.pet .cat-nap { visibility: hidden; }
 #room-monitor canvas, .print canvas { width: 100%; height: 100%; display: block; }
 #listen {
-  color: #fff5da; font-size: calc(10 * var(--u)); text-shadow: 0 1px 3px #271421;
+  /* Repeat a single cabinet at an even pixel width so both bezels match. */
+  width: round(nearest, calc(var(--w) * var(--u)), 2px);
+  translate: -50% 0;
+  background: url('/assets/art/speakers.svg?inline') left / 50% 100% repeat-x;
+  touch-action: manipulation;
 }
-#listen[aria-pressed="true"] { color: #ffe272; }
+[data-theme="dark"] #listen { filter: brightness(.8) hue-rotate(-10deg); }
+.changing-theme #listen { transition: filter var(--theme-fade); }
+#listen:is(:hover, :focus-visible, [data-playing])::after {
+  content: '';
+  position: absolute;
+  inset: 86% 0 9%;
+  background: linear-gradient(90deg, transparent 20%, #88ffe2 20% 30%, transparent 30%) 0 0 / 50% 100%;
+  filter: drop-shadow(0 0 2px #43ffe3);
+}
+#listen[data-playing]::before {
+  content: '♫';
+  position: absolute;
+  bottom: 95%;
+  right: 0;
+  font: bold calc(9 * var(--u)) monospace;
+  color: #fff5ce;
+  text-shadow: 1px 1px #26172f;
+}
+#room-player {
+  position: absolute;
+  z-index: 4;
+  bottom: .5rem;
+  left: 50%;
+  translate: -50% 0;
+  width: min(23rem, 96%);
+  padding: .5rem .5rem 0;
+  background: #191925;
+  color: #fff5da;
+  border-radius: .85rem;
+  box-shadow: 0 3px 18px #14142666;
+  font-size: .95rem;
+}
+#room:has(#room-player:not([hidden])) .camera-hint { visibility: hidden; }
+.spotify-slot iframe { display: block; width: 100%; height: 80px; border: 0; border-radius: 12px; }
+#room-player .playlist-link { margin-right: 44px; vertical-align: middle; display: inline-block; color: inherit; line-height: 44px; }
+#room-player button { width: 44px; height: 44px; color: inherit; vertical-align: middle; }
+#room-player :is(.prev-track, .next-track) { font-size: .75rem; }
+#room-player :is(button, a):hover { color: #88ffe2; }
+#room-player .close-player { position: absolute; right: .25rem; bottom: 0; font-size: 1.6rem; }
+@media (max-width: 33rem) and (max-height: 47rem) {
+  #room-player { top: .5rem; bottom: auto; }
+}
 .desk-keys {
   background: #fffcd2;
   box-shadow: 0 0 4px 1px #fffab2, calc(9 * var(--u)) calc(2 * var(--u)) #ffa551, calc(15 * var(--u)) 0 #fff8b5;
@@ -996,7 +1042,7 @@ canvas.shade { z-index: 0; pointer-events: none; }
   content: ""; position: absolute; left: 46%; top: -2%; width: 11%; aspect-ratio: 1;
   background: #c44729; box-shadow: 0 var(--u) #702938;
 }
-.desk { --tilt: 8deg; }
+.desk { --tilt: 6deg; --w: 19; --h: 26; }
 .mirror { --tilt: 9deg; }
 .framed { padding: 0; box-shadow: none; }
 .print:is(:hover,:focus-visible) { scale: 1.36; transform: rotate(0); z-index: 1; outline: 2px solid #ffe3a0; }
@@ -1010,41 +1056,134 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   --u: min(100cqh / 240, 100cqw / 432);
   --width: 480; --height: 240; --bleed: 920;
 }
-.bedroom::before { background-image: url('/assets/art/room-wide.webp?inline'); }
-.bedroom::after { background-image: url('/assets/art/room-wide-night.webp?inline'); }
+.bedroom::before, .desk-gap::before { background-image: url('/assets/art/room-wide.webp?inline'); }
+.bedroom::after, .desk-gap::after { background-image: url('/assets/art/room-wide-night.webp?inline'); }
+/* Continue the adjacent wall over the old shelf and headphone mount. */
+.desk-gap {
+  --x: 181; --y: 126; --w: 7; --h: 63;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.desk-gap::before, .desk-gap::after {
+  left: calc(-459 * var(--u));
+  top: calc(-1 * var(--y) * var(--u));
+  translate: none;
+  height: calc(var(--height) * var(--u));
+}
 .room-window { --x: 157; --y: 30; --w: 176; --h: 95; }
 #room-clock { --x: 356; --y: 45; --w: 25; --h: 25; }
 #room-monitor { --x: 69; --y: 108; --w: 62; --h: 32; }
-#listen { --x: 165; --y: 124; --w: 20; --h: 27; }
+/* Center the pair between the rotated print's right edge and the desk end. */
+#listen { --x: 169.65; --y: 126; --w: 22; --h: 25; }
 .desk-keys { --x: 75; --y: 151; --w: 2; --h: 1; }
+/* The keyboard's left edge anchors the cutouts for the chair, mouse and lamp. */
+.gaming-desk {
+  --x: 29; --y: 151; --w: 154; --h: 56;
+  --keys: 45; --lamp: 18;
+  pointer-events: none;
+}
+.gaming-desk > span, .gaming-desk::after {
+  position: absolute;
+}
+.desk-top {
+  --k: calc(var(--keys) * var(--u));
+  --l: calc(var(--lamp) * var(--u));
+  --u5: calc(5 * var(--u));
+  --u8: calc(8 * var(--u));
+  inset: 0 0 auto;
+  height: calc(11 * var(--u));
+  background:
+    radial-gradient(ellipse calc(28 * var(--u)) calc(10 * var(--u)) at calc(var(--l) + 4 * var(--u)) 0, #ffbd6680, transparent),
+    linear-gradient(90deg, #61e2e2, #759cf3 46%, #bd91ff) center 80% / 96% var(--u) no-repeat,
+    linear-gradient(#80889d 9%, #484d63 9% 54%, #626b80 54% 63%, #232536 63% 91%, #141525 91%);
+  clip-path: polygon(
+    0 0, var(--l) 0, var(--l) var(--u), calc(var(--l) + 9 * var(--u)) var(--u), calc(var(--l) + 9 * var(--u)) 0,
+    var(--k) 0, var(--k) var(--u5), calc(var(--k) + 45 * var(--u)) var(--u5), calc(var(--k) + 45 * var(--u)) 0,
+    calc(var(--k) + 50 * var(--u)) 0, calc(var(--k) + 50 * var(--u)) var(--u),
+    calc(var(--k) + 49 * var(--u)) var(--u), calc(var(--k) + 49 * var(--u)) calc(3 * var(--u)),
+    calc(var(--k) + 50 * var(--u)) calc(3 * var(--u)), calc(var(--k) + 50 * var(--u)) calc(4 * var(--u)),
+    calc(var(--k) + 52 * var(--u)) calc(4 * var(--u)), calc(var(--k) + 52 * var(--u)) calc(3 * var(--u)),
+    calc(var(--k) + 53 * var(--u)) calc(3 * var(--u)), calc(var(--k) + 53 * var(--u)) var(--u),
+    calc(var(--k) + 52 * var(--u)) var(--u), calc(var(--k) + 52 * var(--u)) 0,
+    100% 0, 100% 100%, calc(var(--k) + 45 * var(--u)) 100%, calc(var(--k) + 45 * var(--u)) var(--u8),
+    calc(var(--k) + 37 * var(--u)) var(--u8), calc(var(--k) + 37 * var(--u)) var(--u5),
+    calc(var(--k) + 7 * var(--u)) var(--u5), calc(var(--k) + 7 * var(--u)) var(--u8),
+    var(--k) var(--u8), var(--k) 100%, var(--u) 100%, var(--u) var(--u5), 0 var(--u5)
+  );
+}
+.gaming-desk .desk-drawers {
+  top: calc(13 * var(--u));
+  left: calc(7 * var(--u));
+  width: calc(32 * var(--u));
+  height: calc(37 * var(--u));
+  background: url('/assets/art/desk-drawers.svg?inline') center / 100% 100%;
+}
+.gaming-desk::after {
+  content: '';
+  top: calc(12 * var(--u));
+  right: calc(3 * var(--u));
+  width: calc(6 * var(--u));
+  height: calc(44 * var(--u));
+  background: linear-gradient(90deg, #8794ac 16%, #495267 16% 50%, #30364a 50% 83%, #171a2a 83%);
+  box-shadow: inset 0 calc(-3 * var(--u)) #191a2b, inset 0 calc(2 * var(--u)) #17192d99;
+}
+[data-theme="dark"] .gaming-desk {
+  filter: brightness(.83) saturate(1.25);
+}
+.changing-theme .gaming-desk { transition: filter var(--theme-fade); }
+.movie-shelf { --x: 188; --y: 142; --w: 56; --h: 48; --art: url('/assets/art/movies.svg?inline'); }
+.game-stand { --x: 249; --y: 144; --w: 42; --h: 61; --art: url('/assets/art/gaming.svg?inline'); }
+.bedroom > :is(.movie-shelf, .game-stand) {
+  pointer-events: none;
+  filter: drop-shadow(var(--u) var(--u) #29192c66);
+}
+/* Each sprite stacks its night palette below the day artwork. */
+:is(.movie-shelf, .game-stand)::before,
+:is(.movie-shelf, .game-stand) .night-layer {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--art) top / 100% 200% no-repeat;
+}
+:is(.movie-shelf, .game-stand) .night-layer { background-position: bottom; }
 .room-note { --x: 114; --y: 55; --w: 19; --h: 16; }
 .bed { --x: 293; --y: 157; --w: 120; --cat: 68; }
 .board { --x: 84; --y: 47; --w: 28; --h: 38; }
-.desk { --x: 137; --y: 117; --w: 25; --h: 34; }
+.desk { --x: 136; --y: 125; }
 .mirror { --x: 407; --y: 83; --w: 38; --h: 30; }
 .framed { --x: 352; --y: 89; --w: 36; --h: 24; }
 
 @container (aspect-ratio < 17/10) {
+  .desk-gap { --x: 107; --y: 110; --w: 23; --h: 22; }
+  .desk-gap::before, .desk-gap::after { left: calc(-221 * var(--u)); }
   .bedroom {
     --u: min(100cqh / 266, 100cqw / 306);
     --width: 336; --height: 266; --bleed: 512;
   }
-  .bedroom::before { background-image: url('/assets/art/room-mid.webp?inline'); }
-  .bedroom::after { background-image: url('/assets/art/room-mid-night.webp?inline'); }
+  .bedroom::before, .desk-gap::before { background-image: url('/assets/art/room-mid.webp?inline'); }
+  .bedroom::after, .desk-gap::after { background-image: url('/assets/art/room-mid-night.webp?inline'); }
   .room-window { --x: 101; --y: 24; --w: 134; --h: 76; }
   #room-clock { --x: 249; --y: 44; --w: 21; --h: 21; }
   #room-monitor { --x: 37; --y: 126; }
-  #listen { --x: 108; --y: 107; }
+  #listen { --x: 135.15; --y: 146; --w: 22; --h: 22; }
   .desk-keys { --x: 43; --y: 168; }
+  .gaming-desk { --x: 1; --y: 168; --w: 147; --keys: 41; --lamp: 14; }
+  .gaming-desk .desk-drawers {
+    clip-path: polygon(0 0, 100% 0, 100% 5%, 97% 5%, 97% 14%, 94% 14%, 94% 23%, 90% 23%, 90% 28%, 87.5% 28%, 87.5% 84%, 90% 84%, 90% 89%, 100% 89%, 100% 100%, 0 100%);
+  }
+  .movie-shelf { --x: 136; --y: 118; --w: 32; --h: 25; }
+  .game-stand { --x: 99; --y: 180; --w: 35; --h: 51; }
   .room-note { --x: 57; --y: 50; }
   .bed { --x: 163; --y: 176; --w: 134; --cat: 51; }
   .board { --x: 27; --y: 42; }
-  .desk { --x: 108; --y: 134; }
+  .desk { --x: 102; --y: 142; }
   .mirror { --x: 278; --y: 80; }
   .framed { --x: 175; --y: 127; }
 }
 
 @container (aspect-ratio < 1/1) {
+  .desk-gap { display: none; }
   .bedroom {
     --u: min(100cqh / 330, 100cqw / 192);
     --width: 216; --height: 330; --bleed: 392;
@@ -1054,12 +1193,20 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .room-window { --x: 28; --y: 25; --w: 160; --h: 86; }
   #room-clock { --x: 106; --y: 129; --w: 19; --h: 19; }
   #room-monitor { --x: 34; --y: 200; }
-  #listen { --x: 106; --y: 254; }
+  #listen { --x: 124.55; --y: 220; --w: 19; --h: 22; }
   .desk-keys { --x: 40; --y: 242; }
+  .gaming-desk { --x: -9; --y: 242; --w: 145; --keys: 48; --lamp: 17; }
+  .gaming-desk .desk-drawers { clip-path: none; }
+  .gaming-desk::after { right: calc(4 * var(--u)); }
+  .movie-shelf { --x: 135; --y: 217; --w: 20; --h: 17; }
+  .game-stand {
+    --x: 95; --y: 257; --w: 30; --h: 44;
+    background: linear-gradient(#2a2031, #2a2031) right top / 50% 30% no-repeat;
+  }
   .room-note { --x: 55; --y: 151; }
   .bed { --x: 139; --y: 244; --w: 60; --cat: 17; }
   .board { --x: 25; --y: 143; }
-  .desk { --x: 106; --y: 206; }
+  .desk { --x: 96; --y: 220; --w: 16; --h: 22; }
   .mirror { --x: 150; --y: 173; }
   .framed { --x: 97; --y: 163; }
 }
