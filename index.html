@@ -255,7 +255,7 @@
             <a id="room-monitor" href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" aria-label="Steven’s GitHub activity">
               <canvas width="170" height="86"></canvas>
             </a>
-            <button id="listen" aria-label="Play Spotify playlist" aria-expanded="false" aria-controls="room-player" title="Hover to preview · Click to keep playing"></button>
+            <button id="listen" aria-label="Play Spotify previews" aria-expanded="false" aria-controls="room-player" title="Hover to preview · Click to keep previews playing"></button>
             <span class="desk-gap" aria-hidden="true"></span>
             <div class="gaming-desk" aria-hidden="true">
               <span class="desk-top"></span>
@@ -285,7 +285,12 @@
         </div>
         <p class="camera-hint">Drag the curtains, blind or blanket. Tap a book, the speakers, cat or a photo.</p>
         <div id="room-player" hidden>
-          <div class="spotify-slot"></div>
+          <div class="spotify-slot">
+            <img width="64" height="64" alt="">
+            <div><strong aria-live="polite"></strong>Beach House<small></small></div>
+            <button type="button" aria-label="Play preview"></button>
+            <audio preload="none"></audio>
+          </div>
           <button class="prev-track" type="button" aria-label="Previous track">&#9664;&#9664;</button>
           <button class="next-track" type="button" aria-label="Next track">&#9654;&#9654;</button>
           <a class="playlist-link" href="https://open.spotify.com/playlist/1p3PV2TNCiYlPRCh6uoJ46" target="_blank" rel="noopener noreferrer">Open playlist ↗</a>
@@ -318,7 +323,7 @@
 
     <section id="contact" hidden>
       <h1>Contact</h1>
-      <p class="lede">My last name rhymes with “guy.” You can reach me here.</p>
+      <p class="lede">i need a job</p>
       <dl class="directory">
         <dt>Email</dt>
         <dd><a href="mailto:stevenmaidev@gmail.com">stevenmaidev@gmail.com</a>
@@ -327,7 +332,7 @@
         <dd><a href="mailto:smai34@gatech.edu">smai34@gatech.edu</a>
           <button type="button" class="copy-value" aria-label="Copy Georgia Tech email"><i class="pixel copy" aria-hidden="true"></i></button></dd>
         <dt>Phone</dt>
-        <dd><a href="tel:+14703578505">470-357-8505</a>
+        <dd><a href="tel:+14703578505">+1 (470) 357-8505</a>
           <button type="button" class="copy-value" aria-label="Copy phone number"><i class="pixel copy" aria-hidden="true"></i></button></dd>
         <dt>Elsewhere</dt>
         <dd class="profiles">

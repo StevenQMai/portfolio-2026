@@ -186,54 +186,41 @@ test('the desk photo clears the speakers and both sit on the desktop', async ({ 
   }
 })
 
-test('speaker hover previews, click pins and leaving Pics pauses Spotify', async ({ page }) => {
-  await page.route('https://open.spotify.com/embed/iframe-api/v1', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `window.onSpotifyIframeApiReady({
-      createController(target, options, callback) {
-        const events = {}
-        target.textContent = options.uri
-        callback({
-          destroy() { target.remove() },
-          addListener(name, handler) { events[name] = handler },
-          play() {
-            events.playback_update({data: {isPaused: false, playingURI: 'spotify:track:' + '1'.repeat(22)}})
-            target.dataset.state = 'playing'
-          },
-          pause() { events.playback_update({data: {isPaused: true}}); target.dataset.state = 'paused' }
-        })
-        target.onclick = () => events.playback_update({data: {isPaused:false, position:30000, duration:30000}})
-        setTimeout(events.ready, 250)
-      }
-    })`
-  }))
+test('speakers play only preview clips and advance on end', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = async function () {
+      this.dispatchEvent(new Event('playing'))
+    }
+    HTMLMediaElement.prototype.pause = function () {
+      this.dispatchEvent(new Event('pause'))
+    }
+  })
+  await page.route('https://p.scdn.co/**', route => route.abort())
   await page.goto('/pics')
   const speakers = page.locator('#listen')
-  const embed = page.locator('.spotify-slot > div:not([inert]) > div')
+  const clip = page.locator('.spotify-slot audio')
+  const title = page.locator('.spotify-slot strong')
   await speakers.hover()
-  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await expect(clip).toHaveAttribute('src', /^https:\/\/p\.scdn\.co\/mp3-preview\/8babdd/)
+  await expect(speakers).toHaveAttribute('data-playing', '')
   await page.mouse.move(1, 1)
-  await expect(embed).toHaveAttribute('data-state', 'paused')
-  await speakers.hover()
-  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await expect(speakers).not.toHaveAttribute('data-playing', '')
   await speakers.click()
   await page.mouse.move(1, 1)
-  await expect(embed).toHaveAttribute('data-state', 'playing')
-  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
+  await expect(speakers).toHaveAttribute('data-playing', '')
   await page.locator('.prev-track').click()
-  await expect(page.locator('.spotify-slot > div')).toHaveCount(2)
-  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
-  await expect(embed).toHaveText('spotify:track:5JyJsAZyLTD7W5oWLeB0JK')
-  await embed.click()
-  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
+  await expect(title).toHaveText('PPP')
+  await clip.dispatchEvent('ended')
+  await expect(title).toHaveText('Wild')
   await page.locator('.next-track').click()
-  await expect(embed).toHaveText('spotify:track:2NfxtzCIrpCmJX5Z2KMdD5')
+  await expect(title).toHaveText('Myth')
+  await expect(clip).toHaveAttribute('src', /mp3-preview\/e18b87/)
   await page.keyboard.press('Escape')
-  await expect(embed).toHaveAttribute('data-state', 'paused')
+  await expect(speakers).not.toHaveAttribute('data-playing', '')
   await speakers.press('Enter')
-  await expect(embed).toHaveAttribute('data-state', 'playing')
+  await expect(speakers).toHaveAttribute('data-playing', '')
   await page.locator('nav a[href="/projects"]').click()
-  await expect(embed).toHaveAttribute('data-state', 'paused')
+  await expect(speakers).not.toHaveAttribute('data-playing', '')
 })
 
 test('room previews load and each photo returns to its own position', async ({ page }) => {

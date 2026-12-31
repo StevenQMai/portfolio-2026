@@ -3,127 +3,66 @@
 const speakers = document.querySelector('#listen')
 const player = document.querySelector('#room-player')
 const slot = player.querySelector('.spotify-slot')
-// Keep the order of the linked playlist. A track embed renders its own album art.
+// Spotify audioPreview files only. Never fall back to a full track.
+const bloom = 'bb9f22f4b196fa10308d77a7'
+const depressionCherry = '9b7190e673e46271b2754aab'
 const tracks = [
-  '5kPCZ0PtjOcvDxUSa5kPiu', // Wild
-  '2NfxtzCIrpCmJX5Z2KMdD5', // Myth
-  '24bzJwjGBWtGCs7xKIKQsB', // Wildflower
-  '5JyJsAZyLTD7W5oWLeB0JK'  // PPP
+  ['Wild', bloom, '8babdd129f1d60e2df3b7e733b06b95331ac14b9'],
+  ['Myth', bloom, 'e18b87998d4ef815d29abbb987142b5be933dd51'],
+  ['Wildflower', depressionCherry, '3281229c4648bc6d5f1a0e21f228e4fc155b0165'],
+  ['PPP', depressionCherry, '332149aea3c5fb2d1bb3aa9ff550d1e778828d00']
 ]
-let index = 0
-let controller, activeLayer, pending, pinned = false
-let hoverTimer, loadTimer, loading = false
+const audio = slot.querySelector('audio')
+const status = slot.querySelector('small')
+const toggle = slot.querySelector('button')
+let index = 0, pinned = false, hoverTimer
 
 function playing(active) {
+  toggle.classList.toggle('is-playing', active)
+  toggle.setAttribute('aria-label', active ? 'Pause preview' : 'Play preview')
   if (active === speakers.hasAttribute('data-playing')) return
   speakers.toggleAttribute('data-playing', active)
   streamPlaying(active)
 }
 
-function unavailable() {
-  clearTimeout(loadTimer)
-  loading = false
-  pending?.embed?.destroy()
-  pending?.layer.remove()
-  pending = null
-  if (controller) return
-  playing(false)
-  slot.textContent = 'Player unavailable. Try opening Spotify directly.'
-}
-
-function createPlayer(api, nextIndex = index) {
-  const layer = document.createElement('div')
-  layer.inert = true
-  layer.style.opacity = '0'
-  const request = { layer }
-  pending = request
-  const target = document.createElement('div')
-  layer.append(target)
-  if (!controller) slot.replaceChildren()
-  slot.append(layer)
-  api.createController(target, { uri: 'spotify:track:' + tracks[nextIndex], width: '100%', height: 80 }, embed => {
-    if (pending !== request) return embed.destroy()
-    request.embed = embed
-    embed.addListener('ready', () => {
-      if (pending !== request) return
-      clearTimeout(loadTimer)
-      pending = null
-      const previous = controller
-      const outgoing = activeLayer
-      controller = embed
-      activeLayer = layer
-      index = nextIndex
-      layer.inert = false
-      layer.style.opacity = '1'
-      if (previous) {
-        previous.pause()
-        outgoing.inert = true
-        // Leave the old frame fully painted underneath during the dissolve.
-        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220
-        const fade = layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' })
-        fade.onfinish = () => {
-          previous.destroy()
-          outgoing.remove()
-        }
-      }
-      loading = false
-      if (!player.hidden) embed.play()
-    })
-    let lastPosition = 0
-    embed.addListener('playback_update', ({ data }) => {
-      if (controller !== embed) return
-      if (player.hidden && !data.isPaused) embed.pause()
-      const { position, duration, isPaused } = data
-      if (!player.hidden && duration > 0 &&
-          (position >= duration || (isPaused && position === 0 && lastPosition >= duration - 1200))) {
-        changeTrack(1)
-        return
-      }
-      lastPosition = position
-      playing(!player.hidden && !data.isPaused && !data.isBuffering)
-    })
-  })
+async function openPlayer() {
+  player.hidden = false
+  speakers.setAttribute('aria-expanded', 'true')
+  const [title, album, clip] = tracks[index]
+  const url = 'https://p.scdn.co/mp3-preview/' + clip
+  if (audio.src !== url || audio.error) {
+    audio.src = url
+    slot.querySelector('strong').textContent = title
+    slot.querySelector('img').src = 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02' + album
+  }
+  status.textContent = 'Spotify · 30s preview'
+  try {
+    await audio.play()
+  } catch (error) {
+    if (error.name === 'AbortError' || player.hidden || audio.src !== url) return
+    playing(false)
+    status.textContent = error.name === 'NotAllowedError' ? 'Click to preview' : 'Preview unavailable'
+  }
 }
 
 function changeTrack(step) {
-  if (!controller || loading) return
-  loading = true
-  loadTimer = setTimeout(unavailable, 12000)
-  createPlayer(spotify, (index + step + tracks.length) % tracks.length)
+  index = (index + step + tracks.length) % tracks.length
+  openPlayer()
 }
 
-// Load Spotify only on speaker interaction, never during the room transition.
-let spotify
-function openPlayer() {
-  player.hidden = false
-  speakers.setAttribute('aria-expanded', 'true')
-  if (controller) {
-    if (!speakers.hasAttribute('data-playing')) controller.play()
-    return
-  }
-  if (loading) return
-  loading = true
-  slot.textContent = 'Loading Spotify…'
-  loadTimer = setTimeout(unavailable, 12000)
-  if (spotify) return createPlayer(spotify)
-  window.onSpotifyIframeApiReady = api => {
-    spotify = api
-    if (loading) createPlayer(api)
-  }
-  const script = document.createElement('script')
-  script.src = 'https://open.spotify.com/embed/iframe-api/v1'
-  script.onerror = unavailable
-  document.head.append(script)
-}
+audio.onplaying = () => playing(!player.hidden)
+audio.onpause = () => { if (audio.paused) playing(false) }
+audio.onended = () => { if (!player.hidden) changeTrack(1) }
+toggle.onclick = () => audio.paused ? openPlayer() : audio.pause()
 
 export function stopSpeakers() {
   clearTimeout(hoverTimer)
   pinned = false
   player.hidden = true
   speakers.setAttribute('aria-expanded', 'false')
-  speakers.setAttribute('aria-label', 'Play Spotify playlist')
-  speakers.title = 'Hover to preview · Click to keep playing'
-  controller?.pause()
+  speakers.setAttribute('aria-label', 'Play Spotify previews')
+  speakers.title = 'Hover to preview · Click to keep previews playing'
+  audio.pause()
   playing(false)
 }
 
