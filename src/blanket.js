@@ -32,12 +32,12 @@ function imageSource(src) {
   })
 }
 
-function slice(image, left, width) {
+function slice(image, left, width, offset = 0) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = artHeight
   const pen = canvas.getContext('2d', { willReadFrequently: true })
-  pen.drawImage(image, left, 0, width, artHeight, 0, 0, width, artHeight)
+  pen.drawImage(image, left, 0, width, artHeight, offset, 0, width, artHeight)
   return { canvas, pixels: pen.getImageData(0, 0, width, artHeight) }
 }
 
@@ -54,12 +54,12 @@ function clothShades(texture) {
   })
 }
 
-function readSheet(images, width) {
+function readSheet(images, width, catOffset) {
   const themes = images.map(image => {
     const frameWidth = image.naturalWidth - 2 * width
     const base = slice(image, 0, frameWidth)
     const quilt = slice(image, frameWidth, width)
-    const cat = slice(image, frameWidth + width, width)
+    const cat = slice(image, frameWidth + width, width, catOffset)
     return { base: base.canvas, texture: clothShades(quilt.pixels), cat: cat.canvas, catPixels: cat.pixels }
   })
   const pixels = themes[0].catPixels.data
@@ -96,17 +96,20 @@ function readSheet(images, width) {
 }
 
 // Lossless sprite sheets are cached for the lifetime of the visit.
-export function loadBedSheet(bedWidth) {
+export function loadBedSheet(bedWidth, catLeft = 17) {
   const name = bedNames.get(bedWidth)
   if (!name) return Promise.resolve(null)
-  if (!sheets.has(name)) {
+  // The portrait sprite starts at x=17. Move it before computing cloth and tap masks.
+  const offset = name === 'tall' ? catLeft - 17 : 0
+  const key = `${name}:${offset}`
+  if (!sheets.has(key)) {
     const width = bedWidth + 1
     const load = Promise.all(['day', 'night'].map(theme =>
       imageSource(new URL(`../assets/art/bed-${name}-${theme}.png`, import.meta.url).href)))
-      .then(images => readSheet(images, width))
-    sheets.set(name, load)
+      .then(images => readSheet(images, width, offset))
+    sheets.set(key, load)
   }
-  return sheets.get(name)
+  return sheets.get(key)
 }
 
 export function createBlanket({ layers, button, catButton, bed, wake, request }) {

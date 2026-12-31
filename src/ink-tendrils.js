@@ -1,7 +1,5 @@
-const clamp = t => Math.max(0, Math.min(1, t))
-const smooth = t => t * t * (3 - 2 * t)
+import { clamp, ring, plan, tipAt, drawRopes } from './ink-motion.js'
 const { sin, PI } = Math
-
 // Only lift small, independent pieces. The room, navigation and surrounding
 // text stay in layout, including when the page is scrolled partway down.
 const pieces = [
@@ -13,7 +11,6 @@ const pieces = [
 function targets(cx, cy) {
   const items = []
   const footer = document.querySelector('footer').getBoundingClientRect()
-  const radius = Math.hypot(innerWidth, innerHeight)
   const range = document.createRange()
   for (const el of document.querySelectorAll(pieces)) {
     if (el.closest('section[hidden]')) continue
@@ -28,36 +25,29 @@ function targets(cx, cy) {
     const length = Math.hypot(x, y)
     if (length < 65 || x + cx < 0 || x + cx > innerWidth) continue
     const i = items.length
-    const distance = length / radius
-    const launch = .7
-    const grip = (.105 + distance * .34 + (i * 7 % 5) * .023) * launch
     items.push({
-      el, name: 'ink-piece-' + i, x, y, length, grip, width: text.width || box.width, height: box.height,
-      reach: grip - (.095 + distance * .17) * launch, pull: .19 + distance * .19,
-      bend: (i % 2 ? -1 : 1) * Math.min(85, length * (.08 + (i % 3) * .035)),
+      el, name: 'ink-piece-' + i, x, y, width: text.width || box.width, height: box.height,
+      hx: (text.width || box.width) / 2, hy: box.height / 2,
       pivot: (x + cx - box.left) / box.width * 100 + '% 50%'
     })
-    if (items.length === 10) break
+
   }
-  return items
+  // Spread the grabs across the visible page, including the navigation cat.
+  const limit = innerWidth < 600 ? 5 : 6
+  if (items.length <= limit) return items
+  return Array.from({ length: limit }, (_, i) => items[Math.round(i * (items.length - 1) / (limit - 1))])
 }
 
-// Shared by the tip of the strand and the piece it carries. A small
-// counter-movement puts tension on the strand before it snaps back.
-function tug(t) {
-  if (t < .15) return -.022 * sin(PI * t / .15)
-  return smooth((t - .15) / .85)
-}
-
-const extend = t => 1 - (1 - t) ** 2
-
-function lift(item, duration, dark) {
+function lift(item, duration, dark, clock) {
   const frames = []
-  for (let i = 0; i <= 24; i++) {
-    // Daylight pieces ride the tip out. At night they ride it back.
-    const t = i / 24, progress = dark ? tug(t) : 1 - extend(1 - t)
-    const dx = -item.x * progress, dy = -item.y * progress
-    const tilt = Math.sign(item.bend) * (sin(t * PI) * 13 + progress * 42)
+  const span = dark ? item.te - item.th : item.th - item.t0
+  const tip = [0, 0]
+  for (let i = 0; i <= 30; i++) {
+    const t = i / 30
+    tipAt(clock, item, item.th + (dark ? t : -t) * span, tip)
+    const dx = tip[0] - item.x, dy = tip[1] - item.y
+    const progress = dark ? clamp((item.th + t * span - item.tr) / (item.te - item.tr)) ** 1.7 : 1 - (1 - t) ** 1.5
+    const tilt = item.spin * (sin(t * PI) * 13 + progress * 42)
     frames.push({
       transformOrigin: item.pivot,
       transform: `translate(${dx}px,${dy}px) rotate(${tilt}deg) scale(${1 - progress * .92})`,
@@ -66,65 +56,25 @@ function lift(item, duration, dark) {
   }
   return document.documentElement.animate(frames, {
     pseudoElement: '::view-transition-image-pair(' + item.name + ')',
-    duration: (dark ? item.pull : item.grip - item.reach) * duration,
-    delay: (dark ? item.grip : item.reach) * duration,
+    duration: span * duration,
+    delay: (dark ? item.th : item.t0) * duration,
     direction: dark ? 'normal' : 'reverse', fill: 'both'
   })
 }
 
-function strand(ctx, item, phase) {
-  const { x, y, length, grip, reach, pull, bend } = item
-  if (phase <= reach || phase >= grip + pull) return
-  const extension = clamp((phase - reach) / (grip - reach))
-  const caught = clamp((phase - grip) / pull)
-  const span = length * extend(extension) * (1 - tug(caught))
-  if (span < 1) return
-  const tension = 1 - smooth(clamp((extension + caught - .82) * 2))
-  const bow = bend * (.24 + tension) * span / length
-  const width = Math.min(1, span / 110) * (6 + Math.abs(bend) * .065)
-  ctx.save()
-  ctx.rotate(Math.atan2(y, x))
-  // Tapered ribbons with a second curl, a steel-blue ridge and split tips.
-  function ribbon(start, end, offset, curl, thick, color, tip = 0) {
-    ctx.beginPath()
-    for (const side of [-1, 1]) {
-      for (let i = 0; i <= 32; i++) {
-        const t = side < 0 ? i / 32 : 1 - i / 32
-        const u = start + (end - start) * t
-        const wave = sin(u * PI) * (1 + .36 * sin(10 * u + 15 * phase))
-        const arc = bow * wave + curl * t * t + offset * (1 - t)
-        const edge = tip * t + thick * (1 - t) * (1 + .28 * sin(23 * u + 20 * phase) + .09 * sin(72 * u))
-        ctx.lineTo(span * u, arc + side * edge)
-      }
-    }
-    ctx.fillStyle = color
-    ctx.fill()
-  }
-  const ink = '#0d111e'
-  ribbon(0, 1, 0, 0, width, ink, width * extension * .21)
-  ribbon(0, .93, -width * .55, 0, width * .15, '#425068')
-  ribbon(.24, .82, 0, -bow * .75, width * .42, ink)
-  ribbon(.64, 1, 0, bow * .36, width * .4, ink)
-  // The fork folds around the object just as the long strand straightens.
-  const hook = width * smooth(clamp((extension - .75) * 4))
-  for (const side of [-1, 1]) {
-    const size = side === -1 ? hook : hook * .72
-    ctx.beginPath()
-    ctx.moveTo(span, 0)
-    ctx.bezierCurveTo(span - size, side * size, span + size, side * size * 2, span + size * 1.6, side * size * .5)
-    ctx.quadraticCurveTo(span, side * size * 1.6, span + size * .23, 0)
-    ctx.fill()
-  }
-  ctx.restore()
-}
-
-function shake(duration) {
+function shake(duration, items) {
   const strength = innerWidth < 600 ? 2 : 4
-  const impacts = [
-    [0, 0, 0], [.13, 0, 0], [.15, -1, -.5], [.17, .7, .6], [.2, -.3, 0], [.23, 0, 0],
-    [.36, 0, 0], [.39, 1, .6], [.41, -.8, -1], [.43, .5, .5], [.46, -.3, -.2],
-    [.5, 0, 0], [.61, 0, 0], [.63, -.6, .5], [.66, .4, -.3], [.7, 0, 0], [1, 0, 0]
-  ]
+  // Each strike and tear sends a short damped impulse through the camera.
+  const impacts = Array.from({ length: 61 }, (_, i) => {
+    const t = i / 60
+    let x = 0, y = 0
+    for (const item of items) {
+      const kick = ring(t - item.th, .032, 144) - ring(t - item.tr, .041, 108)
+      x += kick * Math.cos(item.a)
+      y += kick * Math.sin(item.a)
+    }
+    return [t, Math.tanh(x), Math.tanh(y)]
+  })
   const frames = impacts.map(([offset, x, y]) => ({
     offset, translate: `${strength * x}px ${strength * y}px`
   }))
@@ -149,17 +99,21 @@ function shake(duration) {
 }
 
 export function inkTendrils(cx, cy, dark) {
-  const items = targets(cx, cy)
   const canvas = document.createElement('canvas')
   canvas.className = 'ink-tendrils'
   canvas.setAttribute('aria-hidden', 'true')
   const width = innerWidth, height = innerHeight
-  const pixel = Math.max(2, Math.ceil(Math.max(width, height) / 600))
+  const unit = clamp(Math.min(height, width * 1.25) / 900, .55, 1.35)
+  const clock = { T: 0, sec: 0, unit, ox: 0, oy: 0 }
+  const items = plan(targets(cx, cy), unit)
+  const pixel = Math.max(2, Math.ceil(Math.max(width, height) / 420))
   canvas.width = Math.ceil(width / pixel)
   canvas.height = Math.ceil(height / pixel)
   const ctx = canvas.getContext('2d')
   ctx.scale(canvas.width / width, canvas.height / height)
   ctx.translate(cx, cy)
+  const lastPull = Math.max(0, ...items.map(item => item.te))
+  let cleared = false
   const animations = []
 
   // Name only the daylight versions. They can travel independently above
@@ -175,14 +129,16 @@ export function inkTendrils(cx, cy, dark) {
       document.body.append(canvas)
     },
     start(duration) {
-      animations.push(...shake(duration))
-      for (const item of items) animations.push(lift(item, duration, dark))
+      animations.push(...shake(duration, items))
+      for (const item of items) animations.push(lift(item, duration, dark, clock))
       // Use the same timeline as the canvas, including on a slow first frame.
       for (const animation of animations) animation.startTime = document.timeline.currentTime
     },
-    paint(phase) {
+    paint(phase, seconds) {
+      if (cleared) return
+      cleared = phase >= lastPull
       ctx.clearRect(-cx, -cy, width, height)
-      for (const item of items) strand(ctx, item, phase)
+      drawRopes(ctx, items, clock, phase, seconds)
     },
     dissolve() {
       // Settle the grabbed pieces without replaying the camera shake.

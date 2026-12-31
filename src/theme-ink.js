@@ -7,7 +7,7 @@ const spread = phase => phase ** 1.42
 // Compute an arrival time for each artwork pixel once. Thin veins run ahead
 // of the main stain, then bleed into the surrounding paper from both sides.
 function stain(cx, cy, width, height, pieces, dark) {
-  const size = Math.max(3, Math.ceil(Math.max(width, height) / 300))
+  const size = Math.max(3, Math.ceil(Math.max(width, height) / 210))
   const w = Math.ceil(width / size), h = Math.ceil(height / size)
   const ox = cx / size, oy = cy / size
   const radius = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy))
@@ -73,7 +73,7 @@ function stain(cx, cy, width, height, pieces, dark) {
     const x = ox + piece.x / size, y = oy + piece.y / size
     const rx = piece.width / (2 * size), ry = piece.height / (2 * size)
     // On the way back clear the night copy before the tip delivers the piece.
-    const release = spread(dark ? piece.grip + piece.pull * .76 : 1 - piece.reach)
+    const release = spread(dark ? piece.th + (piece.te - piece.th) * .76 : 1 - piece.t0)
     for (let j = Math.max(0, Math.floor(y - ry - 9)); j < Math.min(h, y + ry + 9); j++) {
       for (let i = Math.max(0, Math.floor(x - rx - 9)); i < Math.min(w, x + rx + 9); i++) {
         const edge = Math.hypot(Math.max(0, Math.abs(i - x) - rx), Math.max(0, Math.abs(j - y) - ry))
@@ -104,8 +104,8 @@ function stain(cx, cy, width, height, pieces, dark) {
     for (let y = 0; y < h; y++) {
       const row = w * y
       for (let x = 0; x < w;) {
-        if (times[row + x] >= t) { x++; continue }
-        const start = x
+        if (!(times[row + x] < t)) { x++; continue }
+        const start = x++
         while (x < w && times[row + x] < t) x++
         if (scatter && rand() < .09) {
           const edge = rand() < .5 ? start : x
@@ -123,8 +123,8 @@ export function spreadInk(button, change) {
   if (reduced.matches || document.hidden || !document.startViewTransition ||
       !('pseudoElement' in KeyframeEffect.prototype)) return change()
   const root = document.documentElement
-  const box = button.getBoundingClientRect()
   const dark = root.dataset.theme === 'light'
+  const box = button.querySelector(dark ? '.moon' : '.sun').getBoundingClientRect()
   const x = box.left + box.width / 2, y = box.top + box.height / 2
   const tendrils = inkTendrils(x, y, dark)
   const draw = stain(x, y, innerWidth, innerHeight, tendrils.items, dark)
@@ -199,15 +199,20 @@ export function spreadInk(button, change) {
     if (undoInk !== undo || dissolving) return
     tendrils.start(duration)
     const start = document.timeline.currentTime
+    let lastMask = -Infinity
     function paint(now) {
       const t = Math.max(0, now - start) / duration
       elapsed = t
       if (t >= 1) return stop()
       const phase = dark ? t : 1 - t
       // Let the leading strands reach the paper before the stain catches up.
-      path.setAttribute('d', paper + draw(spread(phase)))
+      // Limit SVG re-tessellation independently of the moving pieces.
+      if (now - lastMask >= 32) {
+        path.setAttribute('d', paper + draw(spread(phase)))
+        lastMask = now
+      }
       // Only the stain reverses. Both launches start at the same instant.
-      tendrils.paint(t)
+      tendrils.paint(t, t * duration / 1000)
       frame = requestAnimationFrame(paint)
     }
     frame = requestAnimationFrame(paint)
