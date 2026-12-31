@@ -1218,13 +1218,19 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   .gaming-desk { --x: -9; --y: 242; --w: 145; --keys: 48; --lamp: 17; }
   .gaming-desk .desk-drawers { clip-path: none; }
   .gaming-desk::after { right: calc(4 * var(--u)); }
-  .movie-shelf { --x: 135; --y: 217; --w: 20; --h: 17; }
+  .movie-shelf {
+    --x: 140; --y: 227; --w: 32; --h: 17;
+    overflow: hidden;
+  }
+  /* Show only the upper 30 of each palette's 48 rows above the mattress. */
+  .movie-shelf::before, .movie-shelf .night-layer { height: 160%; }
   .game-stand {
     --x: 95; --y: 257; --w: 30; --h: 44;
     background: linear-gradient(#2a2031, #2a2031) right top / 50% 30% no-repeat;
   }
   .room-note { --x: 55; --y: 151; }
-  .bed { --x: 139; --y: 244; --w: 60; --cat: 17; }
+  .bed { --x: 139; --y: 244; --w: 60; --cat: 34; }
+  .bed .cat-nap { left: calc(54 * var(--u)); }
   .board { --x: 25; --y: 143; }
   .desk { --x: 96; --y: 220; --w: 16; --h: 22; }
   .mirror { --x: 150; --y: 173; }

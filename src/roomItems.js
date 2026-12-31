@@ -425,7 +425,7 @@ export function initRoomItems(themeCanvas) {
     lastDrape = null
     const [textures, nextSheet] = await Promise.all([
       clothTextures(room, win, cover, height),
-      loadBedSheet(nextBedWidth)
+      loadBedSheet(nextBedWidth, nextCat)
     ])
     if (width !== next) return
     art = textures
