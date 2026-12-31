@@ -177,7 +177,8 @@ export function initLandscape() {
       elapsed += (performance.now() - visibleSince) / 1000
       visibleSince = null
     }
-    if (!visible || document.hidden || document.querySelector('dialog[open]')) return settleScene()
+    // The journal keeps the room and its window in view around the pages.
+    if (!visible || document.hidden || document.querySelector('dialog[open]:not(#reading)')) return settleScene()
     if (reduced.matches) {
       // Show the two resting poses without animating the walk or jump.
       visibleSince = performance.now()

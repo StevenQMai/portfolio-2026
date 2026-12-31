@@ -111,6 +111,27 @@ export function cue(action) {
     rustle(now + .085, .18, 440)
   } else if (action === 'page') {
     rustle(now, .38, 700)
+  } else if (action === 'slide') {
+    rustle(now, .52, 360)
+    rustle(now + .12, .31, 1050)
+  } else if (action === 'binding') {
+    tone(38, now, .006, .2, .038, -400)
+    rustle(now, .22, 320)
+  } else if (action === 'coast') {
+    rustle(now, .97, 520)
+    rustle(now + .35, .96, 840)
+    tone(88, now + .6, .07, .38, .004, -330)
+  } else if (action === 'gym') {
+    for (const delay of [0, .39, .67]) tone(45, now + delay, .01, .3, .032, -660)
+  } else if (action === 'crystal') {
+    rustle(now, .9, 640)
+    tone(90, now, .09, 2, .008)
+    tone(97, now + .32, .09, 2, .005)
+  } else if (action === 'city') {
+    rustle(now, .97, 220)
+    tone(50, now, .5, 1.8, .009, -80)
+  } else if (action === 'fire') {
+    for (const delay of [0, .08, .4, .74]) rustle(now + delay, .08, 1230)
   } else {
     const notes = {
       stars: [69, 76, 78, 81], catch: [62, 69, 74], bite: [69], pet: [57, 64],

@@ -42,6 +42,13 @@ for (const layout of layouts) {
         canvas.height = img.height
         const ctx = canvas.getContext('2d')
         ctx.drawImage(img, 0, 0)
+        // Continue the plaster behind the manga, including the area
+        // revealed when a volume leaves the shelf.
+        // Keep the light falloff above the former pot and the lamp glow below.
+        ctx.drawImage(img, 146, 54, 29, 11, 255, 39, 29, 11)
+        ctx.drawImage(img, 146, 50, 41, 15, 255, 50, 41, 15)
+        ctx.drawImage(img, 141, 65, 46, 16, 250, 65, 46, 16)
+        ctx.drawImage(img, 141, 81, 20, 12, 250, 81, 20, 12)
         ctx.drawImage(img, 659, 62, 6, 66, 660, 62, 6, 66)
         // Cover the old books on the room's pixel grid. A separately scaled
         // bed canvas can leave their left outline visible at fractional zoom.

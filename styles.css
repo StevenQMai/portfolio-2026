@@ -1061,8 +1061,8 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
   --u: min(100cqh / 240, 100cqw / 432);
   --width: 480; --height: 240; --bleed: 920;
 }
-.bedroom::before, .desk-gap::before { background-image: url('/assets/art/room-wide.png?inline'); }
-.bedroom::after, .desk-gap::after { background-image: url('/assets/art/room-wide-night.png?inline'); }
+.bedroom::before, .desk-gap::before { background-image: url('/assets/art/room-wide.png?inline&wall=manga'); }
+.bedroom::after, .desk-gap::after { background-image: url('/assets/art/room-wide-night.png?inline&wall=manga'); }
 /* Continue the adjacent wall over the old shelf and headphone mount. */
 .desk-gap {
   --x: 181; --y: 151; --w: 7; --h: 38;
