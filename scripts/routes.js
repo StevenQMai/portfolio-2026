@@ -34,3 +34,4 @@ for (const layout of ['wide', 'mid', 'tall']) {
 for (const pkg of ['matter-js', '@fontsource-variable/source-serif-4']) {
   await cp('node_modules/' + pkg + '/LICENSE', 'dist/assets/' + pkg.split('/').at(-1) + '-LICENSE.txt')
 }
+await cp('assets/theme-fx-LICENSE.txt', 'dist/assets/theme-fx-LICENSE.txt')
