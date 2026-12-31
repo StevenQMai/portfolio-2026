@@ -32,12 +32,12 @@ function imageSource(src) {
   })
 }
 
-function slice(image, index, width) {
+function slice(image, left, width) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = artHeight
   const pen = canvas.getContext('2d', { willReadFrequently: true })
-  pen.drawImage(image, index * width, 0, width, artHeight, 0, 0, width, artHeight)
+  pen.drawImage(image, left, 0, width, artHeight, 0, 0, width, artHeight)
   return { canvas, pixels: pen.getImageData(0, 0, width, artHeight) }
 }
 
@@ -56,9 +56,10 @@ function clothShades(texture) {
 
 function readSheet(images, width) {
   const themes = images.map(image => {
-    const base = slice(image, 0, width)
-    const quilt = slice(image, 1, width)
-    const cat = slice(image, 2, width)
+    const frameWidth = image.naturalWidth - 2 * width
+    const base = slice(image, 0, frameWidth)
+    const quilt = slice(image, frameWidth, width)
+    const cat = slice(image, frameWidth + width, width)
     return { base: base.canvas, texture: clothShades(quilt.pixels), cat: cat.canvas, catPixels: cat.pixels }
   })
   const pixels = themes[0].catPixels.data

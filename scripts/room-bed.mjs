@@ -1,173 +1,168 @@
 import { chromium } from '@playwright/test'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
-// Build the small day/night bed sheets used by the interactive blanket.
-// Each sheet holds, left to right, the bed underlay, the cloth and the cat.
+// The frame extends four pixels left of the draggable blanket and continues
+// past its right edge to the headboard. Only the frame changes the footprint.
 const layouts = [
-  {
-    name: 'wide', room: 'wide', width: 480, bleed: 920, x: 293, y: 157, bed: 120, cat: 68,
-    pillow: 96, pillowBottom: 57,
-    day: { cloth: ['#ccd9b5', '#87af98', '#447477', '#3d5a69', '#699489', '#fcedcc', '#25253e'], cat: ['#fa9c35', '#ffca62', '#ac4a2d', '#773d30', '#db6533', '#272337', '#ffe8a6', '#fff5df'], sheet: ['#ccd9b5', '#87af98', '#fcedcc', '#447477', '#526280'] },
-    night: { cloth: ['#7088a2', '#406181', '#274161', '#233455', '#355373', '#9c9cba', '#10132c'], cat: ['#c97f33', '#cda457', '#8b3e2d', '#61342f', '#b05432', '#222035', '#cdbb8c', '#cdc6b9'], sheet: ['#7088a2', '#406181', '#9c9cba', '#274161', '#404a72'] },
-    folds: [[17, 37, 7], [45, 32, 6], [76, 44, 8], [101, 39, 5]]
-  },
-  {
-    name: 'mid', room: 'mid', width: 336, bleed: 512, x: 163, y: 176, bed: 134, cat: 51,
-    pillow: 109, pillowBottom: 57,
-    day: { cloth: ['#ccd9b5', '#87af98', '#447477', '#3d5a69', '#699489', '#fcedcc', '#25253e'], cat: ['#fa9c35', '#ffca62', '#ac4a2d', '#773d30', '#db6533', '#272337', '#ffe8a6', '#fff5df'], sheet: ['#ccd9b5', '#87af98', '#fcedcc', '#447477', '#526280'] },
-    night: { cloth: ['#7088a2', '#406181', '#274161', '#233455', '#355373', '#9c9cba', '#10132c'], cat: ['#c97f33', '#cda457', '#8b3e2d', '#61342f', '#b05432', '#222035', '#cdbb8c', '#cdc6b9'], sheet: ['#7088a2', '#406181', '#9c9cba', '#274161', '#404a72'] },
-    folds: [[19, 38, 7], [52, 35, 6], [87, 46, 8], [114, 41, 5]]
-  },
-  {
-    name: 'tall', room: 'tall', width: 216, bleed: 392, x: 139, y: 244, bed: 60, cat: 17,
-    pillow: 43, pillowBottom: 57,
-    day: { cloth: ['#ccd9b5', '#87af98', '#447477', '#3d5a69', '#699489', '#fcedcc', '#25253e'], cat: ['#fa9c35', '#ffca62', '#ac4a2d', '#773d30', '#db6533', '#272337', '#ffe8a6', '#fff5df'], sheet: ['#ccd9b5', '#87af98', '#fcedcc', '#447477', '#526280'] },
-    night: { cloth: ['#7088a2', '#406181', '#274161', '#233455', '#355373', '#9c9cba', '#10132c'], cat: ['#c97f33', '#cda457', '#8b3e2d', '#61342f', '#b05432', '#222035', '#cdbb8c', '#cdc6b9'], sheet: ['#7088a2', '#406181', '#9c9cba', '#274161', '#404a72'] },
-    folds: [[12, 36, 6], [27, 42, 7], [38, 34, 5]]
-  }
+  { name: 'wide', left: 513, top: 121, bed: 120, cat: 68, frame: 174 },
+  { name: 'mid', left: 251, top: 140, bed: 134, cat: 51, frame: 187 },
+  { name: 'tall', left: 227, top: 208, bed: 60, cat: 17, frame: 92 }
 ]
+const palettes = {
+  day: {
+    cat: ['fa9c35', 'ffca62', 'ac4a2d', '773d30', 'db6533', '272337', 'ffe8a6', 'fff5df'],
+    steel: ['212337', '373f55', '536278', '788fa0', 'a8c5c9', 'e0eee4'],
+    linen: ['564154', '99808a', 'ceb4a5', 'ead4b3', 'fff0ce', 'fffbdc'],
+    wool: ['462337', '772c3c', 'a6373e', 'bd4541', 'd75b49', 'f38a60']
+  },
+  night: {
+    cat: ['c97f33', 'cda457', '8b3e2d', '61342f', 'b05432', '222035', 'cdbb8c', 'cdc6b9'],
+    steel: ['101326', '242941', '384462', '53698b', '7f98b0', 'b3c9d9'],
+    linen: ['25243d', '444561', '676985', '8585a0', 'adaac0', 'd9c9c1'],
+    wool: ['20162e', '401d39', '60223e', '772c43', '953e4c', 'bd5a56']
+  }
+}
 
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
 const page = await browser.newPage()
 await mkdir('assets/art', { recursive: true })
 for (const layout of layouts) {
-  for (const theme of ['day', 'night']) {
-    const file = `assets/art/room-${layout.room}${theme === 'night' ? '-night' : ''}.webp`
+  for (const [theme, palette] of Object.entries(palettes)) {
+    const file = 'assets/art/room-' + layout.name + (theme === 'night' ? '-night' : '') + '.webp'
     const data = (await readFile(file)).toString('base64')
     const png = await page.evaluate(async ({ data, layout, palette }) => {
       const img = new Image()
       img.src = 'data:image/webp;base64,' + data
       await img.decode()
-      const left = (layout.bleed - layout.width) / 2 + layout.x
-      const top = layout.y - 36
-      const W = layout.bed + 1
-      const H = 84
-      const source = document.createElement('canvas')
-      source.width = W
-      source.height = H
-      const pen = source.getContext('2d')
-      pen.drawImage(img, left, top, W, H, 0, 0, W, H)
-      const original = pen.getImageData(0, 0, W, H).data
-      const hexAt = (x, y) => {
-        const i = 4 * (y * W + x)
-        return '#' + [original[i], original[i + 1], original[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')
-      }
-      const color = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
-      const paint = (data, x, y, hex) => {
-        const [r, g, b] = color(hex)
-        const i = 4 * (y * W + x)
-        data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255
-      }
-      const clothColors = new Set(palette.cloth)
-      const catColors = new Set(palette.cat)
-      const isCloth = (x, y) => clothColors.has(hexAt(x, y))
-      const isCat = (x, y) => catColors.has(hexAt(x, y))
-      const [sheetBase, sheetShadow, sheetLight, sheetDeep, outline] = palette.sheet
-
-      // The cloth begins at the top of the bed. Its lower edge follows the
-      // existing scalloped silhouette, found by tracing the lowest cloth pixel.
-      const clothTop = 35
-      const bottoms = []
-      for (let x = 0; x < layout.bed; x++) {
-        let bottom = 0
-        for (let y = 73; y >= clothTop; y--) if (isCloth(x, y)) { bottom = y; break }
-        bottoms.push(bottom)
-      }
-      const cloth = new Uint8ClampedArray(W * H * 4)
-      const base = new Uint8ClampedArray(original)
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (x < layout.bed && y >= clothTop && y <= bottoms[x]) {
-          const i = 4 * (y * W + x)
-          cloth.set(original.subarray(i, i + 4), i)
-          cloth[i + 3] = 255
-        }
-      }
-      // Continue the cloth under the baked cat so moving it never reveals a cat-shaped hole.
-      for (let y = clothTop; y <= Math.min(41, clothTop + 6); y++) for (let x = layout.cat - 5; x <= layout.cat + 31; x++) {
-        if (x < 0 || x >= layout.bed || y > bottoms[x]) continue
-        const i = 4 * (y * W + x)
-        if (clothColors.has('#' + [cloth[i], cloth[i + 1], cloth[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''))) continue
-        for (let d = 1; d < W; d++) {
-          const candidates = [x - d, x + d]
-          let copied = false
-          for (const sx of candidates) {
-            if (sx < 0 || sx >= layout.bed || Math.abs(sx - layout.cat) < 32) continue
-            if (!isCloth(sx, y)) continue
-            const j = 4 * (y * W + sx)
-            cloth.set(original.subarray(j, j + 4), i)
-            cloth[i + 3] = 255
-            copied = true
-            break
-          }
-          if (copied) break
-        }
-      }
-
-      const cat = new Uint8ClampedArray(W * H * 4)
-      const catMask = new Uint8Array(W * H)
-      for (let y = 20; y <= 42; y++) for (let x = layout.cat - 8; x <= layout.cat + 38; x++) {
-        if (x < 0 || x >= W || !isCat(x, y)) continue
-        const i = 4 * (y * W + x)
-        cat.set(original.subarray(i, i + 4), i)
-        cat[i + 3] = 255
-        catMask[y * W + x] = 1
-      }
-
-      const pillowEdge = y => {
-        if (y < 21 || y > layout.pillowBottom) return W + 1
-        if (y === 21) return layout.pillow
-        if (y <= 24) return layout.pillow - 1
-        const edge = layout.pillow - 2
-        return edge + Math.max(0, y - (layout.pillowBottom - 4))
-      }
-      const clean = (x, y) => {
-        let hex = sheetBase
-        if (y === 35) hex = sheetShadow
-        else if (y === 36) hex = sheetLight
-        else if (y >= 72) hex = sheetDeep
-        else if (y >= 70) hex = sheetShadow
-        else {
-          for (const [start, end, slope] of layout.folds) {
-            if (y >= start && y <= end) {
-              const crease = start + Math.round((y - start) * slope / (end - start))
-              if (x === crease || (x === crease + 1 && y > start + 2)) { hex = sheetShadow; break }
-            }
-          }
-        }
-        const edge = pillowEdge(y)
-        if (x >= edge) {
-          if (x === edge) hex = outline
-          else if (y === layout.pillowBottom) hex = outline
-          else if (x === edge + 1 || y === layout.pillowBottom - 1) hex = sheetShadow
-          else if (x >= edge + 4 && y >= 22) hex = sheetLight
-          else hex = sheetBase
-        }
-        return hex
-      }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        let masked = catMask[y * W + x] === 1
-        // The cat always covers its own baked pixels; only rebuild the pillow
-        // that shows around it. The wall stays out of the bed layers.
-        if (masked && y < clothTop && x < pillowEdge(y)) masked = false
-        if (!masked && x < layout.bed && y >= clothTop && y <= bottoms[x]) masked = true
-        if (masked) paint(base, x, y, clean(x, y))
-      }
-
+      const { frame, bed, left, top } = layout
+      const width = bed + 1
+      const height = 84
       const sheet = document.createElement('canvas')
-      sheet.width = W * 3
-      sheet.height = H
-      const out = sheet.getContext('2d')
-      const parts = [base, cloth, cat]
-      parts.forEach((pixels, i) => {
-        const part = document.createElement('canvas')
-        part.width = W
-        part.height = H
-        part.getContext('2d').putImageData(new ImageData(pixels, W, H), 0, 0)
-        out.drawImage(part, i * W, 0)
-      })
+      sheet.width = frame + width * 2
+      sheet.height = height
+      const pen = sheet.getContext('2d')
+      const rect = (x, y, w, h, color) => {
+        pen.fillStyle = '#' + color
+        pen.fillRect(x, y, w, h)
+      }
+      const { steel, linen, wool } = palette
+      const narrow = layout.name === 'tall'
+      const head = frame - 10
+      const back = bed - (narrow ? 16 : 23)
+
+      // A pressed steel headboard with a rolled top and capped upright.
+      rect(back, 16, frame - back, 49, steel[0])
+      rect(back + 1, 17, head - back, 44, steel[2])
+      rect(back + 1, 17, head - back, 1, steel[5])
+      rect(back + 1, 18, head - back, 2, steel[3])
+      const cap = narrow ? 10 : 2
+      rect(head - 1, cap, 11, 66 - cap, steel[0])
+      for (const [offset, size, tone] of [[0, 2, 3], [2, 1, 5], [3, 2, 4], [5, 2, 2], [7, 2, 1]]) {
+        rect(head + offset, cap + 2, size, 63 - cap, steel[tone])
+      }
+      rect(head - 4, cap, 14, 6, steel[0])
+      rect(head - 3, cap + 1, 12, 1, steel[4])
+      rect(head - 3, cap + 2, 12, 2, steel[2])
+      rect(head - 2, cap + 2, 3, 2, steel[3])
+      rect(head, 59, 9, 2, steel[1])
+
+      // A single continuous mattress, with a welt around the top face,
+      // short creases in the fitted sheet and a shadow above the side rail.
+      rect(3, 35, head, 31, linen[0])
+      rect(4, 36, head - 2, 28, linen[2])
+      rect(4, 36, head - 2, 9, linen[4])
+      rect(5, 36, head - 4, 1, linen[5])
+      rect(4, 44, head - 2, 1, linen[3])
+      rect(4, 46, head - 2, 15, linen[3])
+      rect(5, 46, head - 4, 1, linen[4])
+      rect(4, 63, head - 2, 1, linen[1])
+      rect(layout.cat + 1, 34, 32, 1, linen[1])
+      for (let x = 14; x < head - 5; x += 19) {
+        rect(x, 46, 2, 3, linen[2])
+        rect(x + 1, 49, 1, 2, linen[2])
+        rect(x - 1, 47, 1, 3, linen[4])
+        rect(x + 6, 59, 4, 1, linen[2])
+      }
+
+      // Two offset pillows with stepped corners and a stitched case opening.
+      function pillow(x, y, w, h, light) {
+        rect(x + 2, y + h - 1, w - 3, 3, linen[1])
+        rect(x + 1, y + 1, w - 2, h - 2, linen[0])
+        rect(x + 3, y, w - 6, h, linen[0])
+        rect(x, y + 3, w, h - 6, linen[0])
+        rect(x + 1, y + 3, w - 2, h - 6, linen[light - 1])
+        rect(x + 2, y + 2, w - 4, h - 4, linen[light - 1])
+        rect(x + 3, y + 1, w - 6, h - 2, linen[light - 1])
+        rect(x + 2, y + 3, w - 4, h - 7, linen[light])
+        rect(x + 4, y + 2, w - 8, 2, linen[5])
+        rect(x + 4, y + h - 3, w - 8, 2, linen[2])
+        rect(x + w - 6, y + 2, 1, h - 4, linen[2])
+        rect(x + w - 5, y + 3, 1, h - 7, linen[5])
+        rect(x + 2, y + 5, 3, 1, linen[light - 1])
+      }
+      pillow(back + 5, 18, head - back - 6, 17, 3)
+      pillow(back + 1, 26, head - back - (narrow ? 3 : 9), 15, 4)
+
+      // Reflective rail, recessed fasteners and dark rubber feet.
+      rect(0, 65, frame, 13, steel[0])
+      rect(1, 66, frame - 2, 10, steel[1])
+      rect(1, 66, frame - 2, 1, steel[5])
+      rect(1, 67, frame - 2, 2, steel[4])
+      rect(1, 69, frame - 2, 3, steel[3])
+      rect(1, 72, frame - 2, 2, steel[2])
+      for (const x of [1, frame - 11]) {
+        rect(x, 66, 10, 18, steel[0])
+        rect(x + 1, 67, 8, 15, steel[2])
+        rect(x + 2, 67, 2, 15, steel[4])
+        rect(x + 7, 67, 2, 15, steel[1])
+        rect(x + 1, 67, 8, 1, steel[5])
+        rect(x + 3, 70, 4, 4, steel[1])
+        rect(x + 4, 71, 2, 2, steel[4])
+        rect(x, 81, 10, 3, steel[0])
+      }
+
+      // One plain wool blanket. Broad folds and the woven hem travel with
+      // the existing mesh. The top edge stays at the cat's contact line.
+      for (let x = 0; x < bed; x++) {
+        const wave = Math.sin(x * .19) + .5 * Math.sin(x * .37)
+        const end = 69 + Math.round(wave)
+        const column = frame + x
+        rect(column, 35, 1, end - 34, wool[3])
+        rect(column, 35, 1, 1, wool[5])
+        rect(column, 36, 1, 8, wool[4])
+        for (let y = 44; y < end - 2; y++) {
+          const depth = (y - 44) / (end - 44)
+          const u = x + depth * 2 * Math.sin(x * .15)
+          const fold = Math.sin(u * .22) + .45 * Math.sin(u * .54 + depth) + .25 * Math.sin(u * .09)
+          if (fold < -.96 + depth * .4) rect(column, y, 1, 1, wool[2])
+          else if (fold > 1.02 + depth * .58) rect(column, y, 1, 1, wool[4])
+        }
+        rect(column, end - 3, 1, 1, wool[2])
+        rect(column, end - 2, 1, 1, wool[4])
+        rect(column, end - 1, 1, 1, wool[1])
+        rect(column, end, 1, 1, wool[0])
+      }
+      rect(frame + bed - 3, 36, 1, 29, wool[5])
+      rect(frame + bed - 1, 35, 1, 33, wool[1])
+
+      // Keep the painted cat and its exact hit mask from the room artwork.
+      const source = document.createElement('canvas')
+      source.width = width
+      source.height = height
+      const ctx = source.getContext('2d')
+      ctx.drawImage(img, left, top, width, height, 0, 0, width, height)
+      const pixels = ctx.getImageData(0, 0, width, height).data
+      const colors = new Set(palette.cat.map(hex => parseInt(hex, 16)))
+      for (let y = 20; y <= 42; y++) {
+        for (let x = layout.cat - 8; x <= layout.cat + 38 && x < width; x++) {
+          const i = 4 * (y * width + x)
+          const color = pixels[i] * 65536 + pixels[i + 1] * 256 + pixels[i + 2]
+          if (colors.has(color)) pen.drawImage(source, x, y, 1, 1, frame + width + x, y, 1, 1)
+        }
+      }
       return sheet.toDataURL('image/png').split(',')[1]
-    }, { data, layout, palette: layout[theme] })
-    const output = `assets/art/bed-${layout.name}-${theme}.png`
+    }, { data, layout, palette })
+    const output = 'assets/art/bed-' + layout.name + '-' + theme + '.png'
     await writeFile(output, Buffer.from(png, 'base64'))
     console.log(output)
   }

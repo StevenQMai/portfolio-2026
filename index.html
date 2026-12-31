@@ -255,8 +255,19 @@
             <a id="room-monitor" href="https://github.com/StevenQMai" target="_blank" rel="noopener noreferrer" aria-label="Steven’s GitHub activity">
               <canvas width="170" height="86"></canvas>
             </a>
-            <button id="listen" hidden aria-pressed="false" aria-label="Listen along" title="Listen along">♫</button>
+            <button id="listen" aria-label="Play Spotify playlist" aria-expanded="false" aria-controls="room-player" title="Hover to preview · Click to keep playing"></button>
+            <span class="desk-gap" aria-hidden="true"></span>
+            <div class="gaming-desk" aria-hidden="true">
+              <span class="desk-top"></span>
+              <span class="desk-drawers"></span>
+            </div>
             <div class="desk-keys" aria-hidden="true"></div>
+            <div class="movie-shelf" role="img" aria-label="CRT television on a wooden cabinet with a VCR and VHS tapes">
+              <span class="night-layer"></span>
+            </div>
+            <div class="game-stand" role="img" aria-label="PlayStation 5, DualSense controller and games">
+              <span class="night-layer"></span>
+            </div>
             <span class="room-note" aria-hidden="true">fix bug<br>git push<br>feed cat</span>
             <div class="bed">
               <canvas class="bed-underlay" aria-hidden="true"></canvas>
@@ -272,7 +283,14 @@
             <button class="print framed" data-frame="0"><canvas width="36" height="24"></canvas></button>
           </div>
         </div>
-        <p class="camera-hint">Drag the curtains, blind or blanket. Tap the cat or pick a photo.</p>
+        <p class="camera-hint">Drag the curtains, blind or blanket. Tap the speakers, cat or a photo.</p>
+        <div id="room-player" hidden>
+          <div class="spotify-slot"></div>
+          <button class="prev-track" type="button" aria-label="Previous track">&#9664;&#9664;</button>
+          <button class="next-track" type="button" aria-label="Next track">&#9654;&#9654;</button>
+          <a class="playlist-link" href="https://open.spotify.com/playlist/1p3PV2TNCiYlPRCh6uoJ46" target="_blank" rel="noopener noreferrer">Open playlist ↗</a>
+          <button class="close-player" type="button" aria-label="Stop music and close player">×</button>
+        </div>
       </div>
       <div id="viewer" hidden>
       <button id="back-room" type="button">← Back to room</button>
