@@ -102,7 +102,7 @@ export function loadBedSheet(bedWidth) {
   if (!sheets.has(name)) {
     const width = bedWidth + 1
     const load = Promise.all(['day', 'night'].map(theme =>
-      imageSource('/assets/art/bed-' + name + '-' + theme + '.png')))
+      imageSource(new URL(`../assets/art/bed-${name}-${theme}.png`, import.meta.url).href)))
       .then(images => readSheet(images, width))
     sheets.set(name, load)
   }

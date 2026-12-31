@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 // The frame extends four pixels left of the draggable blanket and continues
 // past its right edge to the headboard. Only the frame changes the footprint.
 const layouts = [
-  { name: 'wide', left: 513, top: 121, bed: 120, cat: 68, frame: 174 },
+  { name: 'wide', left: 513, top: 121, bed: 120, cat: 68, frame: 181 },
   { name: 'mid', left: 251, top: 140, bed: 134, cat: 51, frame: 187 },
   { name: 'tall', left: 227, top: 208, bed: 60, cat: 17, frame: 92 }
 ]
@@ -30,6 +30,43 @@ for (const layout of layouts) {
   for (const [theme, palette] of Object.entries(palettes)) {
     const file = 'assets/art/room-' + layout.name + (theme === 'night' ? '-night' : '') + '.webp'
     const data = (await readFile(file)).toString('base64')
+    if (layout.name === 'wide') {
+      // The arch ends at column 665. Extend the glass and move the five
+      // frame colours together through the bottom corner on the same grid.
+      const room = await page.evaluate(async data => {
+        const img = new Image()
+        img.src = 'data:image/webp;base64,' + data
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        // Continue the plaster behind the manga, including the area
+        // revealed when a volume leaves the shelf.
+        // Keep the light falloff above the former pot and the lamp glow below.
+        ctx.drawImage(img, 146, 54, 29, 11, 255, 39, 29, 11)
+        ctx.drawImage(img, 146, 50, 41, 15, 255, 50, 41, 15)
+        ctx.drawImage(img, 141, 65, 46, 16, 250, 65, 46, 16)
+        ctx.drawImage(img, 141, 81, 20, 12, 250, 81, 20, 12)
+        ctx.drawImage(img, 659, 62, 6, 66, 660, 62, 6, 66)
+        // Cover the old books on the room's pixel grid. A separately scaled
+        // bed canvas can leave their left outline visible at fractional zoom.
+        ctx.drawImage(img, 667, 109, 20, 9, 667, 121, 20, 9)
+        // One complete panel between the head post and the bookcase.
+        ctx.drawImage(img, 458, 130, 12, 60, 683, 130, 12, 60)
+        // Clear the old headphones and restore the wall behind the speakers.
+        ctx.drawImage(img, 457, 126, 21, 25, 385, 126, 21, 25)
+        // Continue the panel spacing through the old books and dresser.
+        for (let x = 470; x < 506; x += 12) {
+          ctx.drawImage(img, 458, 147, 12, 43, x, 147, 12, 43)
+        }
+        ctx.drawImage(img, 460, 147, 7, 43, 506, 147, 7, 43)
+        ctx.drawImage(img, 412, 190, 42, 15, 470, 190, 42, 15)
+        return canvas.toDataURL().split(',')[1]
+      }, data)
+      await writeFile(file.replace('.webp', '.png'), Buffer.from(room, 'base64'))
+    }
     const png = await page.evaluate(async ({ data, layout, palette }) => {
       const img = new Image()
       img.src = 'data:image/webp;base64,' + data
@@ -47,85 +84,86 @@ for (const layout of layouts) {
       }
       const { steel, linen, wool } = palette
       const narrow = layout.name === 'tall'
-      const head = frame - 10
-      const back = bed - (narrow ? 16 : 23)
+      const wide = layout.name === 'wide'
+      const head = frame - (wide ? 16 : 9)
+      // Include the gap between the stand and the bed in the wide underlay.
+      if (wide) pen.translate(3, 0)
+      const cap = narrow ? 15 : layout.name === 'wide' ? 9 : 0
 
-      // A pressed steel headboard with a rolled top and capped upright.
-      rect(back, 16, frame - back, 49, steel[0])
-      rect(back + 1, 17, head - back, 44, steel[2])
-      rect(back + 1, 17, head - back, 1, steel[5])
-      rect(back + 1, 18, head - back, 2, steel[3])
-      const cap = narrow ? 10 : 2
-      rect(head - 1, cap, 11, 66 - cap, steel[0])
-      for (const [offset, size, tone] of [[0, 2, 3], [2, 1, 5], [3, 2, 4], [5, 2, 2], [7, 2, 1]]) {
-        rect(head + offset, cap + 2, size, 63 - cap, steel[tone])
+      // Continue the wainscoting over the pillows baked into the room.
+      const wall = (srcX, srcY, x, y, w, h) =>
+        pen.drawImage(img, left - 4 + srcX, top + srcY, w, h, x, y, w, h)
+      if (narrow) {
+        for (let y = 24; y < 35; y++) wall(46, 23, 46, y, 36, 1)
+      } else {
+
+        const from = wide ? 97 : 112
+        const tile = wide ? 12 : 22
+        for (let x = from; x < head; x += tile) {
+          wall(wide ? 57 : 89, 20, x, 20, Math.min(tile, head - x), 15)
+        }
+        // Erase the old finial above the new flat post.
+        wall(head - 12, cap, head - 6, cap, 6, 20 - cap)
       }
-      rect(head - 4, cap, 14, 6, steel[0])
-      rect(head - 3, cap + 1, 12, 1, steel[4])
-      rect(head - 3, cap + 2, 12, 2, steel[2])
-      rect(head - 2, cap + 2, 3, 2, steel[3])
-      rect(head, 59, 9, 2, steel[1])
 
-      // A single continuous mattress, with a welt around the top face,
-      // short creases in the fitted sheet and a shadow above the side rail.
-      rect(3, 35, head, 31, linen[0])
-      rect(4, 36, head - 2, 28, linen[2])
-      rect(4, 36, head - 2, 9, linen[4])
-      rect(5, 36, head - 4, 1, linen[5])
-      rect(4, 44, head - 2, 1, linen[3])
-      rect(4, 46, head - 2, 15, linen[3])
-      rect(5, 46, head - 4, 1, linen[4])
-      rect(4, 63, head - 2, 1, linen[1])
+      // Slim powder-coated uprights. The short foot post meets the
+      // blanket at its outside edge, even when the fabric is lifted.
+      function post(x, y, w) {
+        rect(x, y, w, 84 - y, steel[0])
+        rect(x + 2, y + 2, w - 3, 79 - y, steel[1])
+        rect(x + 2, y + 2, w - 5, 76 - y, steel[2])
+        rect(x + 2, y + 2, 1, 69 - y, steel[3])
+        rect(x + 2, y + 2, w - 4, 1, steel[4])
+      }
+      post(head, cap, 9)
+      // Restore wall behind the stepped corner of the mattress.
+      if (wide) wall(11, 29, 4, 35, 4, 6)
+      else wall(0, 29, 0, 35, 8, 6)
+      post(1, 38, 9)
+      rect(9, 64, head - 9, 10, steel[0])
+      rect(9, 65, head - 9, 6, steel[1])
+      rect(9, 65, head - 9, 2, steel[2])
+      rect(9, 65, head - 9, 1, steel[3])
+
+      // Rounded mattress with a narrow light piping and shaded lower seam.
+      rect(6, 35, head - 6, 30, linen[0])
+      rect(4, 38, head - 4, 24, linen[0])
+      rect(5, 36, 2, 2, linen[0])
+      rect(7, 36, head - 8, 26, linen[2])
+      rect(5, 39, head - 6, 21, linen[2])
+      rect(7, 36, head - 8, 9, linen[4])
+      rect(6, 38, head - 7, 6, linen[4])
+      rect(6, 46, head - 7, 12, linen[3])
+      rect(6, 46, head - 7, 1, linen[4])
+      rect(7, 62, head - 7, 1, linen[1])
       rect(layout.cat + 1, 34, 32, 1, linen[1])
-      for (let x = 14; x < head - 5; x += 19) {
-        rect(x, 46, 2, 3, linen[2])
-        rect(x + 1, 49, 1, 2, linen[2])
-        rect(x - 1, 47, 1, 3, linen[4])
-        rect(x + 6, 59, 4, 1, linen[2])
+
+      // One cushion leaning against the head post, with a cool shaded fold.
+      const start = bed + (narrow ? 0 : 2)
+      const span = head - start
+      for (let x = start; x < head; x++) {
+        const t = (x - start) / span
+        const rise = Math.min(1, t * 1.34) - (t > .91 ? .09 : 0)
+        const y = cap + 3 + 2 * Math.round((32 - cap) * (1 - rise) / 2)
+        const bottom = 43 - 2 * Math.round(Math.max(0, t - .44) * 9)
+        rect(x, y, 1, bottom - y + 2, steel[1])
+        rect(x, y + 2, 1, bottom - y - 2, steel[3])
+        if (x < start + 2 || x >= head - 2) continue
+        const crease = bottom - 3 - Math.round(4 * t)
+        rect(x, y + 2, 1, bottom - y - 4, steel[4])
+        if (crease > y + 2) {
+          rect(x, y + 2, 1, crease - y - 2, steel[5])
+          rect(x, y + 2, 1, Math.min(4, crease - y - 2), linen[5])
+        }
       }
 
-      // Two offset pillows with stepped corners and a stitched case opening.
-      function pillow(x, y, w, h, light) {
-        rect(x + 2, y + h - 1, w - 3, 3, linen[1])
-        rect(x + 1, y + 1, w - 2, h - 2, linen[0])
-        rect(x + 3, y, w - 6, h, linen[0])
-        rect(x, y + 3, w, h - 6, linen[0])
-        rect(x + 1, y + 3, w - 2, h - 6, linen[light - 1])
-        rect(x + 2, y + 2, w - 4, h - 4, linen[light - 1])
-        rect(x + 3, y + 1, w - 6, h - 2, linen[light - 1])
-        rect(x + 2, y + 3, w - 4, h - 7, linen[light])
-        rect(x + 4, y + 2, w - 8, 2, linen[5])
-        rect(x + 4, y + h - 3, w - 8, 2, linen[2])
-        rect(x + w - 6, y + 2, 1, h - 4, linen[2])
-        rect(x + w - 5, y + 3, 1, h - 7, linen[5])
-        rect(x + 2, y + 5, 3, 1, linen[light - 1])
-      }
-      pillow(back + 5, 18, head - back - 6, 17, 3)
-      pillow(back + 1, 26, head - back - (narrow ? 3 : 9), 15, 4)
-
-      // Reflective rail, recessed fasteners and dark rubber feet.
-      rect(0, 65, frame, 13, steel[0])
-      rect(1, 66, frame - 2, 10, steel[1])
-      rect(1, 66, frame - 2, 1, steel[5])
-      rect(1, 67, frame - 2, 2, steel[4])
-      rect(1, 69, frame - 2, 3, steel[3])
-      rect(1, 72, frame - 2, 2, steel[2])
-      for (const x of [1, frame - 11]) {
-        rect(x, 66, 10, 18, steel[0])
-        rect(x + 1, 67, 8, 15, steel[2])
-        rect(x + 2, 67, 2, 15, steel[4])
-        rect(x + 7, 67, 2, 15, steel[1])
-        rect(x + 1, 67, 8, 1, steel[5])
-        rect(x + 3, 70, 4, 4, steel[1])
-        rect(x + 4, 71, 2, 2, steel[4])
-        rect(x, 81, 10, 3, steel[0])
-      }
+      pen.resetTransform()
 
       // One plain wool blanket. Broad folds and the woven hem travel with
       // the existing mesh. The top edge stays at the cat's contact line.
       for (let x = 0; x < bed; x++) {
         const wave = Math.sin(x * .19) + .5 * Math.sin(x * .37)
-        const end = 69 + Math.round(wave)
+        const end = 63 + Math.round(wave * .5)
         const column = frame + x
         rect(column, 35, 1, end - 34, wool[3])
         rect(column, 35, 1, 1, wool[5])
@@ -142,8 +180,22 @@ for (const layout of layouts) {
         rect(column, end - 1, 1, 1, wool[1])
         rect(column, end, 1, 1, wool[0])
       }
-      rect(frame + bed - 3, 36, 1, 29, wool[5])
-      rect(frame + bed - 1, 35, 1, 33, wool[1])
+      // Turn back the foot corner within the cloth texture so the fold
+      // and its visible edge move together when the blanket is pulled.
+      const turn = narrow ? 9 : 15
+      for (let row = 0; row < 21; row++) {
+        const t = row / 21
+        const edge = Math.round(turn * (1 - t) ** 1.4)
+        const flap = Math.round(turn * .5 * Math.sin(Math.PI * t))
+        pen.clearRect(frame, 35 + row, edge, 1)
+        if (!edge && !flap) break
+        rect(frame + edge, 35 + row, 1, 1, wool[1])
+        rect(frame + edge + 1, 35 + row, flap, 1, wool[4])
+        if (flap > 1) rect(frame + edge + 1, 35 + row, 1, 1, wool[5])
+        rect(frame + edge + flap + 1, 35 + row, 1, 1, wool[2])
+      }
+      rect(frame + bed - 3, 36, 1, 23, wool[5])
+      rect(frame + bed - 1, 35, 1, 28, wool[1])
 
       // Keep the painted cat and its exact hit mask from the room artwork.
       const source = document.createElement('canvas')

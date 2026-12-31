@@ -32,6 +32,10 @@ The build generates entry pages for `/`, `/experience`, `/projects`, `/education
 
 ### Pics room
 
+The shelf follows the array order in `src/manga.js`. Move an entire entry to change its rank. Fill in `reflection`, `character`, `moment`, `takeaway` and `note` to replace the blank prompts. The `scene` key connects the illustration in `src/diorama.js`, the spine and sketch in `src/library.js`, and its sound in `src/sound.js`. The wall shelf takes over when the room crops the left bookcase.
+
+Use the folded corners, swipe, or press the arrow keys to turn pages. Narrow screens show the picture and notes separately. Tap the illustration for its scene interaction, or leave a volume open for 17 seconds to see the student read. Escape, the close button, or a click outside returns the current volume to its shelf.
+
 The room uses three pairs of pixel backgrounds in `assets/art/room-*.webp`. In `styles.css`, room coordinates start at the top left of the central 480 × 240, 336 × 266 or 216 × 330 area. The extra artwork on each side fills wider screens. Keep the window transparent so the seasonal landscape can show through.
 
 The bed layers the room backgrounds with lossless sprite sheets in `assets/art/bed-{wide,mid,tall}-{day,night}.png`. `node scripts/room-bed.mjs` regenerates them from the room art: each sheet holds a brushed steel frame with a mattress and pillows, a separate wool blanket and the sleeping cat. Drag anywhere on the blanket to pull the fabric into folds, tap the cloth or use the arrow keys while `#blanket` is focused for a tuck/uncover assist, and click exposed cat pixels to pet the cat. The folds resize with the room and persist for the visit. `scripts/routes.js` copies the bed sheets into `dist/assets/art/` during the build.

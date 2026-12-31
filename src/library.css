@@ -1,0 +1,376 @@
+/* The shelf uses the room's art units. The books share the same baseline. */
+.bedroom .manga-shelf {
+  --x: 28; --y: 73; --w: 47; --h: 25;
+  display: flex;
+  align-items: end;
+  isolation: isolate;
+  z-index: 2;
+  filter: drop-shadow(var(--u) var(--u) #33172a5e);
+}
+@container (aspect-ratio < 17/10) {
+  .bedroom .manga-shelf { --x: 21; --y: 93; --w: 62; --h: 28; }
+}
+@container (aspect-ratio < 1/1) {
+  .bedroom .manga-shelf { --x: 27; --y: 116; --w: 66; --h: 18; }
+}
+.manga-shelf::before {
+  content: '';
+  position: absolute;
+  inset: 100% calc(-2 * var(--u)) auto;
+  height: calc(3 * var(--u));
+  background: linear-gradient(#df9258 33%,#96504a 33% 67%,#502c3d 67%);
+  outline: var(--u) solid #392237;
+  box-shadow: inset calc(4 * var(--u)) 0 #ad6251;
+}
+.in-case { background: #40263a; box-shadow: inset 0 calc(3 * var(--u)) #251d32; }
+.manga-shelf button {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.manga-shelf button::before { content: ''; position: absolute; inset: -10% 0 -15%; }
+.manga-shelf canvas {
+  width: 100%;
+  max-width: calc(11 * var(--u));
+  image-rendering: pixelated;
+  transform-origin: bottom;
+  box-shadow: 0 var(--u) #241831;
+  transition: transform .24s cubic-bezier(.22,.8,.28,1.22), box-shadow .2s, filter var(--theme-fade);
+}
+.manga-shelf button:nth-child(even) canvas { width: 95%; }
+.manga-shelf button:nth-child(3) canvas { rotate: 2deg; }
+[data-theme="dark"] :is(.manga-shelf canvas,.reading-student,.manga-shelf::before) {
+  filter: brightness(.77) hue-rotate(8deg);
+}
+.manga-shelf button.taken canvas, .manga-shelf button.taken::after { visibility: hidden; }
+.manga-shelf button:is(:hover,:focus-visible):not(.taken) { z-index: 1; }
+.manga-shelf button:is(:hover,:focus-visible):not(.taken) canvas {
+  transform: translateY(calc(-4 * var(--u))) scale(1.07) rotate(-4deg);
+  box-shadow: var(--u) calc(3 * var(--u)) calc(2 * var(--u)) #32152b80;
+}
+.manga-shelf button:is(:hover,:focus-visible):not(.taken)::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6 * var(--u));
+  background: #2b2034;
+  color: #fff3d5;
+  font: 600 14px/1.3 'Source Serif',serif;
+  padding: 4px 9px;
+  box-shadow: 2px 2px #251a2b70;
+  width: max-content;
+  height: auto;
+  pointer-events: none;
+}
+.bed canvas.reading-student {
+  top: calc(-40 * var(--u));
+  left: calc(-20 * var(--u));
+  width: calc(100% + 40 * var(--u));
+  height: calc(88 * var(--u));
+  pointer-events: none;
+  transition: filter var(--theme-fade);
+}
+html:has(#reading[open]) { overflow: hidden; }
+#reading {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #49302b;
+  --page: #fff0ce;
+  --pencil: #7c3c2c;
+  --crease: #b98b60;
+  --fly: .45s cubic-bezier(.3,.05,.18,1);
+}
+#reading[open] { display: grid; place-items: center; }
+#reading::backdrop { background: transparent; }
+#reading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #17112399;
+  animation: dusk .55s both;
+  transition: opacity 1s;
+}
+#reading.home::before { animation: dawn .43s both; }
+@keyframes dusk { from { background-color: transparent; } }
+@keyframes dawn { to { background-color: transparent; } }
+[data-theme="dark"] #reading {
+  --page: #e1c599;
+  --pencil: #713129;
+  --crease: #916744;
+  color: #37252b;
+}
+#reading button { margin: 0; min-height: 0; }
+#reading button:focus-visible { outline-color: #96452f; }
+.folio {
+  position: relative;
+  width: min(86vw, 132dvh, 900px);
+  height: min(55.9vw, 85.8dvh, 585px);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  transition: translate 1.2s ease, scale 1.2s ease;
+  container-type: inline-size;
+}
+#reading.quiet::before { opacity: .38; }
+.quiet .folio { translate: var(--shift) var(--lift); scale: var(--fit); }
+.folio > :is(.paper-page,.cover) {
+  position: absolute;
+  inset: 0 0 0 50%;
+  background: linear-gradient(color-mix(in srgb,var(--page) 94%,transparent) 0 100%),
+    url('../assets/art/grain.png') var(--page);
+  border-radius: 2% 4% 3% 1%;
+  box-shadow: 0 2px #e3c596,0 3px #93735a,0 5px #edcca0,0 7px #967457,
+    0 0 0 5px var(--binding),0 6px 0 5px var(--binding),3px 18px 24px #150b215c;
+  transition: background-color var(--theme-fade),color var(--theme-fade);
+  transform-origin: left;
+}
+.folio > .picture {
+  inset: 0 50% 0 0;
+  border-radius: 4% 2% 1% 3%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  transform-origin: right;
+}
+.paper-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg,#6c392c55,#81512b10 6%,transparent 13% 94%,#7c4c2319);
+  pointer-events: none;
+}
+.picture::before { transform: scaleX(-1); }
+.folio .cover {
+  background: linear-gradient(color-mix(in srgb,var(--binding) 88%,transparent) 0 100%),
+    url('../assets/art/grain.png') var(--binding);
+  color: #fff2ce;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  text-align: center;
+  padding: 4%;
+  border: 3px double var(--thread);
+  border-left: 3px solid var(--trim);
+  box-shadow: 0 0 0 4px var(--binding), 4px 15px 23px #1b112560;
+}
+.cover strong { font: 700 4cqw/1.04 'Source Serif',serif; }
+.cover span { font-size: 1.7cqw; }
+.cover canvas { width: 81%; image-rendering: pixelated; border: 2px solid var(--thread); }
+.cover img, .manga-panel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  image-rendering: auto;
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  background: var(--binding);
+  border-radius: inherit;
+  visibility: hidden;
+}
+.cover img.ready { visibility: visible; }
+
+.travelling .paper-page { display: none; }
+.travelling button, .unfold :is(.shelve,.corner) { visibility:hidden; }
+.folio .turning { pointer-events: none; z-index: 2; }
+.folio .turning::before {
+  background: linear-gradient(90deg,#643e2e33,transparent 18%,#915e3a26 58%,#fff4ce55 80%,#32173433);
+  z-index: 1;
+}
+.folio .turning :focus { outline: none; }
+.folio > .corner, .folio > .shelve { z-index: 3; }
+.picture strong { display: none; }
+.travelling .cover { transform-origin: center; }
+#reading .to-cover {
+  position: absolute;
+  z-index: 3;
+  top: -2%;
+  right: max(44px, 5.5%);
+  width: 44px;
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(1px 2px 1px #41243845);
+}
+.to-cover:is(:hover,:focus-visible) .ribbon { padding-bottom: 28px; filter: brightness(1.12); }
+#reading:is(.travelling,.unfold,.jacket-view) .to-cover,
+.jacket-view :is(.corner,.paper-page,.shelve),
+#reading:not(.jacket-view) .reopen { display: none; }
+.jacket-view .folio { transform: translateX(-25%); pointer-events: none; }
+.jacket-view .reopen { position: absolute; inset: 0 0 0 50%; pointer-events: auto; }
+@media (max-width: 730px), (max-aspect-ratio: 9/10) {
+  .jacket-view .folio { transform: none; }
+  .jacket-view .reopen { left: 0; }
+}
+.diorama {
+  width: 82%;
+  position: relative;
+  rotate: -1.25deg;
+  box-shadow: 1px 4px 6px #52302247;
+  border: .8cqw solid #fff7de;
+}
+.diorama canvas { display: block; width: 100%; image-rendering: pixelated; }
+.diorama canvas + canvas { position: absolute; inset: 0; }
+.picture.comic :is(strong,p,canvas), .comic .diorama::after { display: none; }
+.comic .diorama {
+  position: absolute;
+  inset: 4% 3%;
+  width: 94%;
+  height: 92%;
+  border: none;
+  box-shadow: none;
+  cursor: zoom-in;
+  rotate: none;
+}
+#page-detail {
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  width: min(100vw, 850px);
+  max-width: none;
+  max-height: 100dvh;
+  overscroll-behavior: contain;
+  background: white;
+  cursor: zoom-out;
+}
+#page-detail::backdrop { background: #140f1dde; }
+#page-detail .manga-panel { height: auto; touch-action: pan-x pan-y pinch-zoom; }
+#page-detail button {
+  position: sticky;
+  top: 0;
+  display: block;
+  margin: 0 0 -44px auto;
+  width: 44px;
+  font-size: 25px;
+  line-height: 44px;
+  background: #171123;
+  color: white;
+}
+.diorama::after {
+  content: '';
+  position: absolute;
+  left: 34%;
+  top: -4%;
+  width: 32%;
+  height: 7%;
+  background: #e4c17e9e;
+  rotate: 4deg;
+  clip-path: polygon(1% 0,99% 0,97% 24%,100% 42%,97% 70%,100% 100%,0 100%,2% 68%,0 37%);
+}
+.picture p, .pencil, .thought, .writing dd {
+  font: 500 max(19px, 2.8cqw)/1.1 'Caveat', cursive;
+}
+.picture p { color: var(--pencil); rotate: -2deg; margin-top: 2.3cqw; }
+.writing {
+  position: absolute;
+  inset: 7% 10% 8%;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  line-height: 1.3;
+}
+.number { color: var(--pencil); font: italic 600 max(14px,2cqw) 'Source Serif',serif; letter-spacing: .09em; }
+#reading h2 {
+  color: inherit;
+  font: 680 max(24px,4.2cqw)/1.05 'Source Serif',serif;
+  letter-spacing: -.046em;
+  margin: 1.4cqw 0 .5cqw;
+  text-wrap: balance;
+}
+.writing small { font-size: max(14px,1.85cqw); font-style: italic; }
+.writing small::after {
+  content: '';
+  display: block;
+  width: 28%;
+  height: 3px;
+  background: var(--trim);
+  margin-top: 1.4cqw;
+  clip-path: polygon(0 48%,68% 0,100% 36%,12% 100%);
+}
+.thought { margin: 3cqw 0 2.6cqw; color: var(--pencil); }
+.writing dt { font: 600 max(14px,1.82cqw) 'Source Serif',serif; color: inherit; margin: 0; }
+.writing dd { min-height: 3.2cqw; border-bottom: 1px dashed #88523360; margin-bottom: 1.6cqw; }
+.writing .pencil { margin: 2cqw 0; color: var(--pencil); rotate: -2deg; width: 75%; padding-left: .25em; }
+.writing svg { float: right; margin-top: -7cqw; rotate: 8deg; width: 15%; fill: none; stroke: var(--trim); stroke-width: 1.6; }
+.ribbon {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font: 600 13px/26px 'Source Serif',serif;
+  color: #fff8df;
+  padding: 9px 0 20px;
+  background: linear-gradient(90deg,var(--binding),color-mix(in srgb,var(--trim) 55%,var(--binding)) 15% 85%,var(--binding));
+  clip-path: polygon(0 0,100% 0,100% 100%,50% calc(100% - 12px),0 100%);
+  transition: padding-bottom .2s ease, filter .2s;
+}
+@media (min-width: 731px) and (aspect-ratio > 9/10) {
+  #reading h2 { max-width: calc(100% - 54px); }
+  .writing small { display: block; max-width: calc(100% - 54px); }
+}
+#reading .shelve {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  font: 24px/1 'Source Serif',serif;
+}
+.corner { position: absolute; bottom: 0; height: 48px; width: 48px; }
+.corner::before {
+  content: '';
+  position: absolute;
+  inset: 27% 0 0 27%;
+  background: linear-gradient(135deg,transparent 47%,#61362055 49%,var(--crease) 50%,#fbe6b8 96%);
+  border-radius: 0 0 7px;
+  transition: inset .2s;
+}
+.corner:is(:hover,:focus-visible)::before { inset: 5% 0 0 5%; }
+.prev { left: 0; transform: scaleX(-1); }
+.next { right: 0; }
+@media (max-width: 730px), (max-aspect-ratio: 9/10) {
+  .folio { width: min(88vw, 62dvh, 430px); height: min(125vw, 88dvh, 611px); }
+  #reading .to-cover { right: -8px; top: 44px; justify-items: end; }
+  .picture.comic .diorama { inset-inline: 6%; width: 88%; }
+  .folio > :is(.picture,.notes,.cover) { inset: 0; border-radius: 2% 4% 3% 1%; }
+  .cover strong { font-size: 8cqw; }
+  .cover span { font-size: 4cqw; }
+  #reading h2 { font-size: max(25px,8cqw); margin-top: 3cqw; }
+  .picture p, .pencil, .thought, .writing dd { font-size: max(19px,6cqw); }
+  .picture p { margin-top: 5cqw; }
+  .writing small,.writing dt { font-size: max(14px,4cqw); }
+  .thought { margin: 6cqw 0; }
+  .writing dd { min-height: 7cqw; margin-bottom: 4cqw; }
+  .writing .pencil { margin-top: 4cqw; }
+  .writing svg { margin-top: -12cqw; }
+  .diorama { border-width: 1.6cqw; }
+  .picture strong {
+    display: block;
+    font: 650 6cqw/1.1 'Source Serif', serif;
+    letter-spacing: -.035em;
+    margin-bottom: 7cqw;
+    max-width: 85%;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .manga-shelf button:is(:hover,:focus-visible):not(.taken) canvas { transform: none; }
+}

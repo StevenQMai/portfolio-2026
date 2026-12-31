@@ -2,6 +2,7 @@ import snapshot from './activity.json'
 import { initSpeakers, stopSpeakers } from './speakers.js'
 import { leafColors, meadowColors } from './seasons.js'
 import { initRoomItems } from './roomItems.js'
+import { initLibrary } from './library.js'
 
 const room = document.querySelector('#room')
 const pics = document.querySelector('#pics')
@@ -251,6 +252,7 @@ export function enterRoom(film, lake, open, current) {
   if (!initialized) {
     initialized = true
     initSpeakers()
+    initLibrary()
     initRoomItems(themeCanvas)
     decorate(film, lake, open)
     // Also update when reduced motion pauses the animation clock.

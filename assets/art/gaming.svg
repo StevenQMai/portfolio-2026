@@ -6,8 +6,6 @@
   <defs>
     <g id="gaming">
       <!-- DualSense grips and central touchpad -->
-      <path fill="var(--ink)" d="M7 0h28v18H7z"/>
-      <path fill="var(--back)" d="M8 1h26v16H8z"/>
       <path fill="var(--ink)" d="M8 3h2V1h7v1h8V1h7v2h2v3h1v3h1v4h1v5h-6v-2h-2v-2h-2v-1H15v1h-2v2h-2v2H5v-5h1V9h1V6h1z"/>
       <path fill="var(--side)" d="M9 4h2V2h5v1h10V2h5v2h2v3h1v3h1v4h1v3h-4v-2h-2v-2h-2v-1H14v1h-2v2h-2v2H6v-3h1v-4h1V7h1z"/>
       <path fill="var(--shell)" d="M9 5h2V3h5v1h10V3h5v2h2v4h1v5h1v2h-2v-2h-2v-2h-2v-2H13v2h-2v2H9v2H7v-2h1V9h1z"/>
