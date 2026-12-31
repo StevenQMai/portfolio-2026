@@ -43,18 +43,6 @@
 }
 .manga-shelf button:nth-child(even) canvas { width: 95%; }
 .manga-shelf button:nth-child(3) canvas { rotate: 2deg; }
-.manga-shelf button:first-child canvas {
-  border-bottom: var(--u) solid #f1b672;
-}
-.manga-shelf button:first-child:not(:hover,:focus-visible)::after {
-  content: '';
-  position: absolute;
-  bottom: -12%;
-  left: 57%;
-  width: 16%;
-  height: 18%;
-  background: #ed864c;
-}
 [data-theme="dark"] :is(.manga-shelf canvas,.reading-student,.manga-shelf::before) {
   filter: brightness(.77) hue-rotate(8deg);
 }
@@ -178,12 +166,29 @@ html:has(#reading[open]) { overflow: hidden; }
   text-align: center;
   padding: 4%;
   border: 3px double var(--thread);
-  border-left: 10px solid var(--trim);
-  box-shadow: -6px 0 var(--binding), 0 5px #eed4aa, 0 9px var(--binding), 4px 15px 23px #1b112560;
+  border-left: 3px solid var(--trim);
+  box-shadow: 0 0 0 4px var(--binding), 4px 15px 23px #1b112560;
 }
 .cover strong { font: 700 4cqw/1.04 'Source Serif',serif; }
 .cover span { font-size: 1.7cqw; }
 .cover canvas { width: 81%; image-rendering: pixelated; border: 2px solid var(--thread); }
+.cover img, .manga-panel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  image-rendering: auto;
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  background: var(--binding);
+  border-radius: inherit;
+  visibility: hidden;
+}
+.cover img.ready { visibility: visible; }
+
 .travelling .paper-page { display: none; }
 .travelling button, .unfold :is(.shelve,.corner) { visibility:hidden; }
 .folio .turning { pointer-events: none; z-index: 2; }
@@ -195,6 +200,26 @@ html:has(#reading[open]) { overflow: hidden; }
 .folio > .corner, .folio > .shelve { z-index: 3; }
 .picture strong { display: none; }
 .travelling .cover { transform-origin: center; }
+#reading .to-cover {
+  position: absolute;
+  z-index: 3;
+  top: -2%;
+  right: max(44px, 5.5%);
+  width: 44px;
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(1px 2px 1px #41243845);
+}
+.to-cover:is(:hover,:focus-visible) .ribbon { padding-bottom: 28px; filter: brightness(1.12); }
+#reading:is(.travelling,.unfold,.jacket-view) .to-cover,
+.jacket-view :is(.corner,.paper-page,.shelve),
+#reading:not(.jacket-view) .reopen { display: none; }
+.jacket-view .folio { transform: translateX(-25%); pointer-events: none; }
+.jacket-view .reopen { position: absolute; inset: 0 0 0 50%; pointer-events: auto; }
+@media (max-width: 730px), (max-aspect-ratio: 9/10) {
+  .jacket-view .folio { transform: none; }
+  .jacket-view .reopen { left: 0; }
+}
 .diorama {
   width: 82%;
   position: relative;
@@ -204,6 +229,43 @@ html:has(#reading[open]) { overflow: hidden; }
 }
 .diorama canvas { display: block; width: 100%; image-rendering: pixelated; }
 .diorama canvas + canvas { position: absolute; inset: 0; }
+.picture.comic :is(strong,p,canvas), .comic .diorama::after { display: none; }
+.comic .diorama {
+  position: absolute;
+  inset: 4% 3%;
+  width: 94%;
+  height: 92%;
+  border: none;
+  box-shadow: none;
+  cursor: zoom-in;
+  rotate: none;
+}
+#page-detail {
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  width: min(100vw, 850px);
+  max-width: none;
+  max-height: 100dvh;
+  overscroll-behavior: contain;
+  background: white;
+  cursor: zoom-out;
+}
+#page-detail::backdrop { background: #140f1dde; }
+#page-detail .manga-panel { height: auto; touch-action: pan-x pan-y pinch-zoom; }
+#page-detail button {
+  position: sticky;
+  top: 0;
+  display: block;
+  margin: 0 0 -44px auto;
+  width: 44px;
+  font-size: 25px;
+  line-height: 44px;
+  background: #171123;
+  color: white;
+}
 .diorama::after {
   content: '';
   position: absolute;
@@ -251,13 +313,18 @@ html:has(#reading[open]) { overflow: hidden; }
 .writing .pencil { margin: 2cqw 0; color: var(--pencil); rotate: -2deg; width: 75%; padding-left: .25em; }
 .writing svg { float: right; margin-top: -7cqw; rotate: 8deg; width: 15%; fill: none; stroke: var(--trim); stroke-width: 1.6; }
 .ribbon {
-  position: absolute;
-  right: 14%;
-  top: -2%;
-  height: 14%;
-  width: 6%;
-  background: linear-gradient(90deg,var(--binding),var(--trim) 17% 84%,var(--binding));
-  clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font: 600 13px/26px 'Source Serif',serif;
+  color: #fff8df;
+  padding: 9px 0 20px;
+  background: linear-gradient(90deg,var(--binding),color-mix(in srgb,var(--trim) 55%,var(--binding)) 15% 85%,var(--binding));
+  clip-path: polygon(0 0,100% 0,100% 100%,50% calc(100% - 12px),0 100%);
+  transition: padding-bottom .2s ease, filter .2s;
+}
+@media (min-width: 731px) and (aspect-ratio > 9/10) {
+  #reading h2 { max-width: calc(100% - 54px); }
+  .writing small { display: block; max-width: calc(100% - 54px); }
 }
 #reading .shelve {
   position: absolute;
@@ -281,6 +348,8 @@ html:has(#reading[open]) { overflow: hidden; }
 .next { right: 0; }
 @media (max-width: 730px), (max-aspect-ratio: 9/10) {
   .folio { width: min(88vw, 62dvh, 430px); height: min(125vw, 88dvh, 611px); }
+  #reading .to-cover { right: -8px; top: 44px; justify-items: end; }
+  .picture.comic .diorama { inset-inline: 6%; width: 88%; }
   .folio > :is(.picture,.notes,.cover) { inset: 0; border-radius: 2% 4% 3% 1%; }
   .cover strong { font-size: 8cqw; }
   .cover span { font-size: 4cqw; }

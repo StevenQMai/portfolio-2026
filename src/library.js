@@ -84,6 +84,15 @@ function buildShelf(bedroom) {
   return buttons
 }
 
+function mangaPage({image,alt}) {
+  const panel=new Image()
+  panel.className='manga-panel'
+  panel.src=image
+  panel.alt=alt
+  panel.draggable=false
+  return panel
+}
+
 export function initLibrary() {
   const buttons=buildShelf(document.querySelector('.bedroom'))
   const dialog=document.createElement('dialog')
@@ -92,7 +101,6 @@ export function initLibrary() {
   dialog.innerHTML=`
     <div class="folio">
       <div class="paper-page notes">
-        <span class="ribbon"></span>
         <div class="writing">
           <div class="number"></div>
           <h2></h2><small></small>
@@ -108,15 +116,41 @@ export function initLibrary() {
         <p></p>
       </div>
       <div class="cover" aria-hidden="true"><strong></strong><canvas width="160" height="170"></canvas><span></span></div>
+      <button class="to-cover"><span class="ribbon">Back to cover</span></button>
+      <button class="reopen" aria-label="Open book"></button>
       <button class="corner prev" aria-label="Previous page"></button>
       <button class="corner next" aria-label="Next page"></button>
       <button class="shelve" aria-label="Return book to shelf" autofocus>×</button>
     </div>
     <span class="sr-only" aria-live="polite"></span>`
   document.body.append(dialog)
+  const zoom=document.createElement('dialog')
+  zoom.id='page-detail'
+  zoom.setAttribute('aria-label','Enlarged manga page')
+  zoom.innerHTML='<button aria-label="Close enlarged page">×</button>'
+  document.body.append(zoom)
+  zoom.onclick=()=>zoom.close()
+  zoom.onkeydown=e=>{
+    e.stopPropagation()
+    if(e.key==='Escape') {
+      e.preventDefault()
+      zoom.close()
+    }
+  }
   const get=selector=>dialog.querySelector(selector)
   const folio=get('.folio'), picture=get('.picture'), notes=get('.notes')
   const art=get('.diorama canvas'), cover=get('.cover')
+  const jackets=new Map()
+  const pages=new Map()
+  for(const entry of collection){
+    if(entry.page) pages.set(entry,mangaPage(entry.page))
+    if(!entry.cover) continue
+    const image=new Image()
+    image.alt=''
+    image.onload=()=>image.classList.add('ready')
+    image.src=entry.cover
+    jackets.set(entry,image)
+  }
   const bed=document.querySelector('.bed')
   let index=0, readingNotes=false, busy=false, closing=false, drag
   let frame, last, start, action, pointer, timer, stopReader, ambience, revision=0
@@ -136,10 +170,10 @@ export function initLibrary() {
   }
   function refresh() {
     cancelAnimationFrame(frame)
-    if(!dialog.open) return
+    if(!dialog.open || dialog.classList.contains('jacket-view')) return
     picture.hidden=portrait.matches && readingNotes
     notes.hidden=portrait.matches && !readingNotes
-    if(!picture.hidden) {
+    if(!picture.hidden && !collection[index].page) {
       draw()
       last=performance.now()
       loop(last)
@@ -147,7 +181,7 @@ export function initLibrary() {
     get('.sr-only').textContent=collection[index].title+(portrait.matches?(readingNotes?', notes':', illustration'):'')
   }
   function theme() {
-    if(!dialog.open) return
+    if(!dialog.open || collection[index].page) return
     const copy=art.cloneNode()
     copy.getContext('2d').drawImage(art,0,0)
     art.after(copy)
@@ -205,6 +239,8 @@ export function initLibrary() {
     get('.number').textContent='Nº  '+rank(index)
     get('h2').textContent=get('.picture strong').textContent=get('.cover strong').textContent=entry.title
     get('small').textContent=get('.cover span').textContent=entry.author
+    cover.querySelector('img')?.remove()
+    if(jackets.has(entry)) cover.append(jackets.get(entry))
     get('.thought').textContent=entry.reflection || 'What makes this story stay with me?'
     get('dl').replaceChildren()
     for(const [key,label] of [['character','Favorite character'],['moment','Favorite moment or arc'],['takeaway','What I took away']]){
@@ -216,6 +252,9 @@ export function initLibrary() {
     get('.pencil').textContent=entry.note || 'Notes to come…'
     get('path').setAttribute('d',motifs[entry.scene])
     get('.picture p').textContent=entry.caption
+    picture.classList.toggle('comic',!!entry.page)
+    picture.querySelector('.manga-panel')?.remove()
+    if(entry.page) get('.diorama').append(pages.get(entry))
     get('.diorama').setAttribute('aria-label',entry.caption+' — '+entry.interaction)
     get('.writing').scrollTop=0
     buttons.forEach((b,i)=>b.classList.toggle('taken',index===i))
@@ -239,6 +278,12 @@ export function initLibrary() {
       {transform:`translate(${dx*.93}px,${dy*.93-12}px) scale(${scale*1.6}) rotateY(-57deg)`},
       {transform:portrait.matches?'none':'translateX(-50%)'}
     ]
+    // Let the illustrated jacket settle briefly at full size before opening.
+    if(!back && collection[index].cover){
+      keys[2].offset=.56
+      keys.push({transform:keys[2].transform})
+      return animate(cover,keys,960)
+    }
     return animate(cover,back?keys.reverse():keys,back?440:540)
   }
   async function openCover(back) {
@@ -262,6 +307,28 @@ export function initLibrary() {
       cover.hidden=true
       leaf.style.visibility='visible'
       await reveal()
+    }
+  }
+  async function toggleCover() {
+    if(busy) return
+    busy=true
+    const id=revision
+    const returning=dialog.classList.contains('jacket-view')
+    clearReader()
+    dialog.className='unfold'
+    if(returning) refresh()
+    cue('page')
+    await openCover(!returning)
+    if(id!==revision) return
+    busy=false
+    if(returning) {
+      dialog.className=''
+      linger()
+      get('.to-cover').focus({preventScroll:true})
+    } else {
+      cancelAnimationFrame(frame)
+      dialog.className='jacket-view'
+      get('.reopen').focus({preventScroll:true})
     }
   }
   async function open(i) {
@@ -288,6 +355,7 @@ export function initLibrary() {
     linger()
   }
   function finish() {
+    if(zoom.open) zoom.close()
     revision++
     cancelAnimationFrame(frame)
     clearReader()
@@ -308,9 +376,13 @@ export function initLibrary() {
     const id=revision
     clearTimeout(timer)
     clearInterval(ambience)
-    dialog.classList.add('unfold')
-    cue('page')
-    await openCover(true)
+    if(dialog.classList.contains('jacket-view')) {
+      dialog.classList.remove('jacket-view')
+    } else {
+      dialog.classList.add('unfold')
+      cue('page')
+      await openCover(true)
+    }
     if(id!==revision) return
     dialog.classList.add('travelling','home')
     cue('binding')
@@ -333,6 +405,7 @@ export function initLibrary() {
   }
   async function turn(direction) {
     if(busy) return
+    if(dialog.classList.contains('jacket-view')) return toggleCover()
     busy=true
     const id=revision, single=portrait.matches
     const previous=index
@@ -380,6 +453,8 @@ export function initLibrary() {
     button.onclick=activate
   }
   tap(get('.shelve'),close)
+  tap(get('.to-cover'),toggleCover)
+  tap(get('.reopen'),toggleCover)
   tap(get('.prev'),()=>turn(-1))
   tap(get('.next'),()=>turn(1))
   dialog.onclick=e=>{ if(e.target===dialog) close() }
@@ -393,7 +468,7 @@ export function initLibrary() {
     }
   }
   folio.onpointerdown=e=>{
-    if(busy || !e.isPrimary || e.button!==0 || e.target.closest('.shelve,.corner')) return
+    if(busy || !e.isPrimary || e.button!==0 || e.target.closest('.shelve,.corner,.to-cover,.reopen')) return
     drag={x:e.clientX,y:e.clientY}
   }
   folio.onpointermove=e=>{
@@ -418,6 +493,13 @@ export function initLibrary() {
   folio.onpointercancel=()=>{ drag=null; folio.style.rotate='' }
   get('.diorama').onclick=()=>{
     if(busy) return
+    if(collection[index].page){
+      zoom.querySelector('.manga-panel')?.remove()
+      zoom.append(picture.querySelector('.manga-panel').cloneNode(true))
+      zoom.showModal()
+      zoom.scrollTop=0
+      return
+    }
     action=elapsed()
     cue(collection[index].scene)
     if(reduce.matches) illustrate(art,collection[index].scene,night(),1,.15,80)
