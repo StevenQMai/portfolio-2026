@@ -20,7 +20,11 @@ export const collection = [
       alt: 'Steel Ball Run Chapter 39 cover. Johnny crouches beside Gyro in the pouring rain.'
     },
     tones: ['#232045', '#514b87', '#dab956', '#fff1cf'], height: 23,
-    reflection: '', character: '', moment: '', takeaway: '', note: ''
+    reflection: '',
+    character: 'Gyro Zeppeli',
+    moment: 'Break My Heart, Break Your Heart',
+    takeaway: 'Sometimes, the longest detours lead us back to ourselves.',
+    note: ''
   },
   {
     title: 'Slam Dunk', author: 'Takehiko Inoue',
@@ -31,7 +35,11 @@ export const collection = [
       alt: 'Sakuragi and Rukawa high-five in their red Shohoku jerseys.'
     },
     tones: ['#552133', '#bb3035', '#f85a38', '#fff1dc'], height: 25,
-    reflection: '', character: '', moment: '', takeaway: '', note: ''
+    reflection: '',
+    character: 'Sakuragi Hanamichi',
+    moment: 'Shohoku vs. Sannoh',
+    takeaway: 'A lifetime of meaning can be found in a single moment of wholehearted devotion.',
+    note: ''
   },
   {
     title: 'Land of the Lustrous', author: 'Haruko Ichikawa',
@@ -42,7 +50,11 @@ export const collection = [
       alt: 'A figure watches a streak of light cross the night sky. “I hope they help someone feel brighter.”'
     },
     tones: ['#285461', '#59b7a5', '#b1f1d3', '#fffad4'], height: 22,
-    reflection: '', character: '', moment: '', takeaway: '', note: ''
+    reflection: '',
+    character: 'Phosphophyllite',
+    moment: 'Invasion',
+    takeaway: 'How much of ourselves must we surrender before we are finally at peace?',
+    note: ''
   },
   {
     title: 'REAL', author: 'Takehiko Inoue',
@@ -53,7 +65,11 @@ export const collection = [
       alt: 'A tearful spectator looks on as the crowd cheers around a wrestling ring.'
     },
     tones: ['#262634', '#494852', '#d95442', '#f6e1b6'], height: 24,
-    reflection: '', character: '', moment: '', takeaway: '', note: ''
+    reflection: '',
+    character: 'Hisanobu Takahashi',
+    moment: 'Wrestling Arc',
+    takeaway: 'To begin again is to make peace with the life we thought we would live.',
+    note: ''
   },
   {
     title: 'Berserk', author: 'Kentaro Miura',
@@ -64,6 +80,10 @@ export const collection = [
       alt: 'Guts, wrapped in bandages, sits in an open window beneath a crescent moon.'
     },
     tones: ['#191624', '#382339', '#b72836', '#e2bd87'], height: 26,
-    reflection: '', character: '', moment: '', takeaway: '', note: ''
+    reflection: '',
+    character: 'Guts',
+    moment: 'The Eclipse',
+    takeaway: 'In a world that has taken everything from you, the courage to love again is the ultimate act of defiance.',
+    note: ''
   }
 ]
