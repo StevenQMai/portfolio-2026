@@ -179,19 +179,6 @@ h3 { font-size: 1.12rem; }
 .student:is([data-page="pics"], [data-page="missing"], [data-resting])::after { opacity: 0; }
 [data-theme="dark"] .student { filter: brightness(.84); }
 .panorama:has(.sky-wipe) :is(img, .season-day, .season-night) { visibility: hidden; }
-.changing-theme {
-  --theme-fade: .7s ease-in-out;
-}
-.changing-theme body, .changing-theme footer {
-  /* The sticky footer fades into the page with a paper-colored shadow. */
-  transition: background-color var(--theme-fade), color var(--theme-fade), box-shadow var(--theme-fade);
-}
-.changing-theme #pics :is(.camera-hint, #back-room, .readout, .counter-window) {
-  transition: color var(--theme-fade);
-}
-.changing-theme #shutter {
-  transition: transform .12s, border-color var(--theme-fade), box-shadow var(--theme-fade);
-}
 @media (min-width: 1700px) {
   .panorama { margin-top: max(-.85vw, -4vh); }
 }
@@ -361,6 +348,32 @@ nav a:not(:first-of-type)::before, #extras a::before, #more::before {
 #sound-toggle[aria-pressed="true"] .muted,
 #sound-toggle[aria-pressed="false"] .waves { display: none; }
 #theme-toggle .pixel { --size: 22px; }
+/* Clip just the outgoing paper. The live page underneath stays interactive. */
+.inking { view-transition-name: none; }
+.inking::view-transition { pointer-events: none; }
+.inking::view-transition-group(*),
+.inking::view-transition-old(*),
+.inking::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.inking::view-transition-group(root) { animation: ink-hold 2.5s linear; }
+.inking::view-transition-old(root) {
+  clip-path: url(#ink-mask);
+}
+.ink-tendrils {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  view-transition-name: ink-tendrils;
+  pointer-events: none;
+  image-rendering: pixelated;
+  z-index: 1000;
+}
+.inking::view-transition-group(ink-tendrils) { z-index: 1; }
+.inking::view-transition-new(ink-tendrils) { image-rendering: pixelated; }
+@keyframes ink-hold { from, to { opacity: 1; } }
 .sun, [data-theme="dark"] .moon { display: none; }
 [data-theme="dark"] .sun { display: block; }
 .cat {
@@ -370,12 +383,19 @@ nav a:not(:first-of-type)::before, #extras a::before, #more::before {
   height: 25px;
   bottom: calc(100% - 9px);
   pointer-events: none;
-  background: url('/assets/art/cat.png') 0 0 / 700% 100%;
   image-rendering: pixelated;
   transform: translateX(-50%);
   animation: nap 13s steps(1) infinite;
 }
-.cat.left { transform: translateX(-50%) scaleX(-1); }
+/* Mirror only the sprite. The ink grab moves the container in screen space. */
+.cat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('/assets/art/cat.png') 0 0 / 700% 100%;
+  background-position-x: inherit;
+}
+.cat.left::before { transform: scaleX(-1); }
 .cat.walking { animation: walk .32s steps(4) infinite; }
 @keyframes walk { from { background-position-x: 50%; } to { background-position-x: 116.66667%; } }
 @keyframes nap {
@@ -904,9 +924,6 @@ body:has(#pics:not([hidden]) #room:not([hidden])) main {
 [data-theme="dark"] .night-layer,
 [data-theme="dark"] .desk-gap::after,
 [data-theme="dark"] .bedroom::after { opacity: 1; }
-.changing-theme .bedroom::after, .changing-theme .desk-gap::after, .changing-theme .night-layer {
-  transition: opacity var(--theme-fade);
-}
 .framed .night-layer, .exposure .night-layer { position: absolute; inset: 0; }
 .bedroom > * {
   position: absolute;
@@ -979,7 +996,6 @@ canvas.shade { z-index: 0; pointer-events: none; }
   touch-action: manipulation;
 }
 [data-theme="dark"] #listen { filter: brightness(.8) hue-rotate(-10deg); }
-.changing-theme #listen { transition: filter var(--theme-fade); }
 #listen:is(:hover, :focus-visible, [data-playing])::after {
   content: '';
   position: absolute;
@@ -1136,7 +1152,6 @@ body:has(#pics:not([hidden]) #room:not([hidden])) footer { box-shadow: none; }
 [data-theme="dark"] .gaming-desk {
   filter: brightness(.83) saturate(1.25);
 }
-.changing-theme .gaming-desk { transition: filter var(--theme-fade); }
 .movie-shelf { --x: 188; --y: 142; --w: 56; --h: 48; --art: url('/assets/art/movies.svg?inline'); }
 .game-stand { --x: 249; --y: 144; --w: 38; --h: 61; --art: url('/assets/art/gaming.svg?inline'); }
 .bedroom > :is(.movie-shelf, .game-stand) {

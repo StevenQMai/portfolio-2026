@@ -10,14 +10,14 @@ const portrait = matchMedia('(max-width: 730px), (max-aspect-ratio: 9/10)')
 const night = () => document.documentElement.dataset.theme === 'dark'
 const rank = i => String(i+1).padStart(2,'0')
 const motifs = {
-  coast: 'M4 20q6 -6 12 0t12 0t12 0 M8 27q6 -6 12 0t12 0 M15 12a3 3 0 1 0 .1 0 M23 4a2 2 0 1 0 .1 0',
+  trail: 'M11 5C-6 34 36 37 22 5L17 7C27 28 0 27 15 7Z M34 2L36 9L43 9L37 13L39 20L34 16L28 20L30 13L25 9L32 9Z',
   gym: 'M9 17a13 13 0 1 0 26 0a13 13 0 1 0 -26 0 M13 8l18 18 M13 26L31 8 M9 16q13 2 14 14 M21 4q1 12 14 14',
   crystal: 'M6 12l10 -8h13l9 8 -16 19z M6 12h32 M16 4l-2 8 8 19 7 -19 -7 -8 -8 8 M29 12V4',
   city: 'M4 29V6h36v23z M15 6v11a7 7 0 1 0 14 0V6 M6 12q16 26 32 0 M19 10h7',
   fire: 'M9 26l26 5 M8 31l27 -6 M20 23Q8 20 15 10l2 5Q24 9 21 2Q30 7 27 16l5 -4Q33 23 20 23Z'
 }
 const marks = {
-  coast: ['..oo..','.o..o.','..oo..','......','oo..o.','..oo.o'],
+  trail: ['..oo..','..oo..','oooooo','.oooo.','.o..o.','o....o'],
   gym: ['.oooo.','o.oo.o','oooooo','o.oo.o','o.oo.o','.oooo.'],
   crystal: ['..oo..','.oooo.','oooooo','.o..o.','..oo..','..oo..'],
   city: ['oooooo','o....o','o.oo.o','o.oo.o','o....o','oooooo'],
@@ -261,7 +261,7 @@ export function initLibrary() {
     start=performance.now()
     action=-100
     pointer=0
-    illustrate(get('.cover canvas'),entry.scene,night())
+    if(!entry.cover) illustrate(get('.cover canvas'),entry.scene,night())
     refresh()
   }
   // Measure the actual selected spine and the closed cover in viewport space.

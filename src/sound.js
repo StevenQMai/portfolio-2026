@@ -117,7 +117,7 @@ export function cue(action) {
   } else if (action === 'binding') {
     tone(38, now, .006, .2, .038, -400)
     rustle(now, .22, 320)
-  } else if (action === 'coast') {
+  } else if (action === 'trail') {
     rustle(now, .97, 520)
     rustle(now + .35, .96, 840)
     tone(88, now + .6, .07, .38, .004, -330)

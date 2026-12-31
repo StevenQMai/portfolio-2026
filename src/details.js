@@ -1,11 +1,12 @@
-import { changeSky } from './landscape.js'
+import { stopSeasonWipe } from './landscape.js'
 import { cue } from './sound.js'
+import { spreadInk } from './theme-ink.js'
 
 const root = document.documentElement
 const toggle = document.querySelector('#theme-toggle')
 const preference = matchMedia('(prefers-color-scheme: dark)')
 const note = document.querySelector('#notice')
-let noticeTimer, changeTimer
+let noticeTimer
 let manual = false
 try { manual = ['light', 'dark'].includes(localStorage.getItem('theme')) } catch { /* Session only */ }
 
@@ -48,12 +49,9 @@ function labelTheme() {
 function setTheme(theme, persist = true) {
   const next = theme || (root.dataset.theme === 'light' ? 'dark' : 'light')
   if (next === root.dataset.theme) return next
-  changeSky(next)
-  clearTimeout(changeTimer)
-  root.classList.add('changing-theme')
+  stopSeasonWipe()
   root.dataset.theme = next
   if (persist) cue(next === 'dark' ? 'night' : 'day')
-  changeTimer = setTimeout(() => root.classList.remove('changing-theme'), 850)
   if (persist) {
     manual = true
     try { localStorage.setItem('theme', next) } catch { /* Session only */ }
@@ -107,7 +105,7 @@ export function initDetails() {
 
 
   labelTheme()
-  toggle.addEventListener('click', () => setTheme())
+  toggle.addEventListener('click', () => spreadInk(toggle, () => setTheme()))
   preference.addEventListener('change', () => {
     if (!manual) setTheme(preference.matches ? 'dark' : 'light', false)
   })
