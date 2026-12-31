@@ -29,10 +29,11 @@ function targets(cx, cy) {
     if (length < 65 || x + cx < 0 || x + cx > innerWidth) continue
     const i = items.length
     const distance = length / radius
-    const grip = .105 + distance * .34 + (i * 7 % 5) * .023
+    const launch = .7
+    const grip = (.105 + distance * .34 + (i * 7 % 5) * .023) * launch
     items.push({
       el, name: 'ink-piece-' + i, x, y, length, grip, width: text.width || box.width, height: box.height,
-      reach: grip - (.095 + distance * .17), pull: .19 + distance * .19,
+      reach: grip - (.095 + distance * .17) * launch, pull: .19 + distance * .19,
       bend: (i % 2 ? -1 : 1) * Math.min(85, length * (.08 + (i % 3) * .035)),
       pivot: (x + cx - box.left) / box.width * 100 + '% 50%'
     })
@@ -48,10 +49,13 @@ function tug(t) {
   return smooth((t - .15) / .85)
 }
 
+const extend = t => 1 - (1 - t) ** 2
+
 function lift(item, duration, dark) {
   const frames = []
   for (let i = 0; i <= 24; i++) {
-    const t = i / 24, progress = tug(t)
+    // Daylight pieces ride the tip out. At night they ride it back.
+    const t = i / 24, progress = dark ? tug(t) : 1 - extend(1 - t)
     const dx = -item.x * progress, dy = -item.y * progress
     const tilt = Math.sign(item.bend) * (sin(t * PI) * 13 + progress * 42)
     frames.push({
@@ -62,8 +66,8 @@ function lift(item, duration, dark) {
   }
   return document.documentElement.animate(frames, {
     pseudoElement: '::view-transition-image-pair(' + item.name + ')',
-    duration: item.pull * duration,
-    delay: (dark ? item.grip : 1 - item.grip - item.pull) * duration,
+    duration: (dark ? item.pull : item.grip - item.reach) * duration,
+    delay: (dark ? item.grip : item.reach) * duration,
     direction: dark ? 'normal' : 'reverse', fill: 'both'
   })
 }
@@ -73,7 +77,7 @@ function strand(ctx, item, phase) {
   if (phase <= reach || phase >= grip + pull) return
   const extension = clamp((phase - reach) / (grip - reach))
   const caught = clamp((phase - grip) / pull)
-  const span = length * (1 - (1 - extension) ** 2) * (1 - tug(caught))
+  const span = length * extend(extension) * (1 - tug(caught))
   if (span < 1) return
   const tension = 1 - smooth(clamp((extension + caught - .82) * 2))
   const bow = bend * (.24 + tension) * span / length
@@ -114,7 +118,7 @@ function strand(ctx, item, phase) {
   ctx.restore()
 }
 
-function shake(duration, dark) {
+function shake(duration) {
   const strength = innerWidth < 600 ? 2 : 4
   const impacts = [
     [0, 0, 0], [.13, 0, 0], [.15, -1, -.5], [.17, .7, .6], [.2, -.3, 0], [.23, 0, 0],
@@ -124,7 +128,7 @@ function shake(duration, dark) {
   const frames = impacts.map(([offset, x, y]) => ({
     offset, translate: `${strength * x}px ${strength * y}px`
   }))
-  const timing = { duration, direction: dark ? 'normal' : 'reverse' }
+  const timing = { duration }
   // Overscan the outgoing snapshot just during impacts to hide its edges.
   const camera = impacts.map(([, x, y], i) => ({
     ...frames[i], scale: 1 + 2.2 * strength * Math.max(Math.abs(x), Math.abs(y)) / Math.min(innerWidth, innerHeight)
@@ -171,7 +175,7 @@ export function inkTendrils(cx, cy, dark) {
       document.body.append(canvas)
     },
     start(duration) {
-      animations.push(...shake(duration, dark))
+      animations.push(...shake(duration))
       for (const item of items) animations.push(lift(item, duration, dark))
       // Use the same timeline as the canvas, including on a slow first frame.
       for (const animation of animations) animation.startTime = document.timeline.currentTime

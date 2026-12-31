@@ -157,6 +157,10 @@ test('animation advances, cat walks to the current page and settles', async ({ p
     await expect(page.locator('.cat')).toHaveCSS('animation-name', 'nap')
   }
   expect(await page.locator('#weather').evaluate(el => el.toDataURL())).not.toEqual(first)
+  // Facing left must not reverse the captured cat's horizontal travel.
+  const facing = await page.locator('.cat').evaluate(cat =>
+    [null, '::before'].map(part => new DOMMatrix(getComputedStyle(cat, part).transform).a))
+  expect(facing).toEqual([1, -1])
 })
 
 test('mobile disclosure, Escape and tab access', async ({ page }) => {

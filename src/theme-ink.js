@@ -6,7 +6,7 @@ const spread = phase => phase ** 1.42
 
 // Compute an arrival time for each artwork pixel once. Thin veins run ahead
 // of the main stain, then bleed into the surrounding paper from both sides.
-function stain(cx, cy, width, height, pieces) {
+function stain(cx, cy, width, height, pieces, dark) {
   const size = Math.max(3, Math.ceil(Math.max(width, height) / 300))
   const w = Math.ceil(width / size), h = Math.ceil(height / size)
   const ox = cx / size, oy = cy / size
@@ -72,13 +72,14 @@ function stain(cx, cy, width, height, pieces) {
   for (const piece of pieces) {
     const x = ox + piece.x / size, y = oy + piece.y / size
     const rx = piece.width / (2 * size), ry = piece.height / (2 * size)
-    const release = spread(piece.grip + piece.pull * .76)
+    // On the way back clear the night copy before the tip delivers the piece.
+    const release = spread(dark ? piece.grip + piece.pull * .76 : 1 - piece.reach)
     for (let j = Math.max(0, Math.floor(y - ry - 9)); j < Math.min(h, y + ry + 9); j++) {
       for (let i = Math.max(0, Math.floor(x - rx - 9)); i < Math.min(w, x + rx + 9); i++) {
         const edge = Math.hypot(Math.max(0, Math.abs(i - x) - rx), Math.max(0, Math.abs(j - y) - ry))
         const fringe = edge / (3 + 6 * rand())
         const p = j * w + i
-        times[p] = Math.max(times[p], last * (release + .065 * rand()) * (1 - fringe))
+        times[p] = Math.max(times[p], last * Math.min(1, release + .065 * rand()) * (1 - fringe))
       }
     }
   }
@@ -112,7 +113,7 @@ export function spreadInk(button, change) {
   const dark = root.dataset.theme === 'light'
   const x = box.left + box.width / 2, y = box.top + box.height / 2
   const tendrils = inkTendrils(x, y, dark)
-  const draw = stain(x, y, innerWidth, innerHeight, tendrils.items)
+  const draw = stain(x, y, innerWidth, innerHeight, tendrils.items, dark)
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('style', 'position:fixed;width:0;height:0;pointer-events:none')
   svg.setAttribute('aria-hidden', 'true')
@@ -174,7 +175,8 @@ export function spreadInk(button, change) {
       const phase = dark ? t : 1 - t
       // Let the leading strands reach the paper before the stain catches up.
       path.setAttribute('d', paper + draw(spread(phase)))
-      tendrils.paint(phase)
+      // Only the stain reverses. Both launches start at the same instant.
+      tendrils.paint(t)
       frame = requestAnimationFrame(paint)
     }
     frame = requestAnimationFrame(paint)
