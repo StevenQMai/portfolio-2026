@@ -208,13 +208,13 @@ test('speaker hover previews, click pins and leaving Pics pauses Spotify', async
           pause() { events.playback_update({data: {isPaused: true}}); target.dataset.state = 'paused' }
         })
         target.onclick = () => events.playback_update({data: {isPaused:false, position:30000, duration:30000}})
-        events.ready()
+        setTimeout(events.ready, 250)
       }
     })`
   }))
   await page.goto('/pics')
   const speakers = page.locator('#listen')
-  const embed = page.locator('.spotify-slot > div')
+  const embed = page.locator('.spotify-slot > div:not([inert]) > div')
   await speakers.hover()
   await expect(embed).toHaveAttribute('data-state', 'playing')
   await page.mouse.move(1, 1)
@@ -226,6 +226,8 @@ test('speaker hover previews, click pins and leaving Pics pauses Spotify', async
   await expect(embed).toHaveAttribute('data-state', 'playing')
   await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
   await page.locator('.prev-track').click()
+  await expect(page.locator('.spotify-slot > div')).toHaveCount(2)
+  await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')
   await expect(embed).toHaveText('spotify:track:5JyJsAZyLTD7W5oWLeB0JK')
   await embed.click()
   await expect(embed).toHaveText('spotify:track:5kPCZ0PtjOcvDxUSa5kPiu')

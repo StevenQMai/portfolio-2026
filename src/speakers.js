@@ -11,7 +11,7 @@ const tracks = [
   '5JyJsAZyLTD7W5oWLeB0JK'  // PPP
 ]
 let index = 0
-let controller, ready = false, pinned = false
+let controller, activeLayer, pending, pinned = false
 let hoverTimer, loadTimer, loading = false
 
 function playing(active) {
@@ -23,21 +23,49 @@ function playing(active) {
 function unavailable() {
   clearTimeout(loadTimer)
   loading = false
-  ready = false
-  controller?.destroy()
-  controller = null
+  pending?.embed?.destroy()
+  pending?.layer.remove()
+  pending = null
+  if (controller) return
   playing(false)
   slot.textContent = 'Player unavailable. Try opening Spotify directly.'
 }
 
-function createPlayer(api) {
+function createPlayer(api, nextIndex = index) {
+  const layer = document.createElement('div')
+  layer.inert = true
+  layer.style.opacity = '0'
+  const request = { layer }
+  pending = request
   const target = document.createElement('div')
-  slot.replaceChildren(target)
-  api.createController(target, { uri: 'spotify:track:' + tracks[index], width: '100%', height: 80 }, embed => {
-    controller = embed
+  layer.append(target)
+  if (!controller) slot.replaceChildren()
+  slot.append(layer)
+  api.createController(target, { uri: 'spotify:track:' + tracks[nextIndex], width: '100%', height: 80 }, embed => {
+    if (pending !== request) return embed.destroy()
+    request.embed = embed
     embed.addListener('ready', () => {
+      if (pending !== request) return
       clearTimeout(loadTimer)
-      ready = true
+      pending = null
+      const previous = controller
+      const outgoing = activeLayer
+      controller = embed
+      activeLayer = layer
+      index = nextIndex
+      layer.inert = false
+      layer.style.opacity = '1'
+      if (previous) {
+        previous.pause()
+        outgoing.inert = true
+        // Leave the old frame fully painted underneath during the dissolve.
+        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220
+        const fade = layer.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' })
+        fade.onfinish = () => {
+          previous.destroy()
+          outgoing.remove()
+        }
+      }
       loading = false
       if (!player.hidden) embed.play()
     })
@@ -58,14 +86,10 @@ function createPlayer(api) {
 }
 
 function changeTrack(step) {
-  if (!ready) return
-  index = (index + step + tracks.length) % tracks.length
-  const previous = controller
-  ready = false
-  controller = null
-  previous.destroy()
-  playing(false)
-  openPlayer()
+  if (!controller || loading) return
+  loading = true
+  loadTimer = setTimeout(unavailable, 12000)
+  createPlayer(spotify, (index + step + tracks.length) % tracks.length)
 }
 
 // Load Spotify only on speaker interaction, never during the room transition.
@@ -73,7 +97,7 @@ let spotify
 function openPlayer() {
   player.hidden = false
   speakers.setAttribute('aria-expanded', 'true')
-  if (ready) {
+  if (controller) {
     if (!speakers.hasAttribute('data-playing')) controller.play()
     return
   }
