@@ -182,7 +182,7 @@ h3 { font-size: 1.12rem; }
 .changing-theme {
   --theme-fade: .7s ease-in-out;
 }
-.changing-theme body, .changing-theme footer {
+.changing-theme:not(.inking) body, .changing-theme:not(.inking) footer {
   /* The sticky footer fades into the page with a paper-colored shadow. */
   transition: background-color var(--theme-fade), color var(--theme-fade), box-shadow var(--theme-fade);
 }
@@ -361,6 +361,16 @@ nav a:not(:first-of-type)::before, #extras a::before, #more::before {
 #sound-toggle[aria-pressed="true"] .muted,
 #sound-toggle[aria-pressed="false"] .waves { display: none; }
 #theme-toggle .pixel { --size: 22px; }
+/* Clip just the outgoing paper. The live page underneath stays interactive. */
+.inking { view-transition-name: none; }
+.inking::view-transition { pointer-events: none; }
+.inking::view-transition-group(root) { animation: ink-hold 2s linear; }
+.inking::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  clip-path: url(#ink-mask);
+}
+@keyframes ink-hold { from, to { opacity: 1; } }
 .sun, [data-theme="dark"] .moon { display: none; }
 [data-theme="dark"] .sun { display: block; }
 .cat {

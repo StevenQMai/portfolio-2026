@@ -1,5 +1,6 @@
 import { changeSky } from './landscape.js'
 import { cue } from './sound.js'
+import { spreadInk } from './theme-ink.js'
 
 const root = document.documentElement
 const toggle = document.querySelector('#theme-toggle')
@@ -107,7 +108,7 @@ export function initDetails() {
 
 
   labelTheme()
-  toggle.addEventListener('click', () => setTheme())
+  toggle.addEventListener('click', () => spreadInk(toggle, () => setTheme()))
   preference.addEventListener('change', () => {
     if (!manual) setTheme(preference.matches ? 'dark' : 'light', false)
   })

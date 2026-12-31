@@ -259,6 +259,30 @@ test('the footer and its shadow match the page throughout theme changes', async 
   }
 })
 
+test('ink spreads from the theme switch and retreats to it on mobile', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/projects')
+  const toggle = page.locator('#theme-toggle')
+  for (const theme of ['dark', 'light']) {
+    await toggle.press('Enter')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await expect.poll(() => toggle.evaluate(button => {
+      const path = document.querySelector('#ink-mask path')
+      if (!path) return false
+      const { x, y, width, height } = button.getBoundingClientRect()
+      const center = new DOMPoint(x + width / 2, y + height / 2)
+      const root = document.documentElement
+      const old = getComputedStyle(root, '::view-transition-old(root)')
+      const nightReceding = root.dataset.theme === 'light'
+      return old.clipPath.includes('ink-mask') && button.contains(document.elementFromPoint(center.x, center.y)) &&
+        path.isPointInFill(center) === nightReceding && path.isPointInFill(new DOMPoint(1, 1)) !== nightReceding
+    })).toBe(true)
+    await expect(page.locator('#ink-mask')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+  }
+})
+
 test('theme wipe reverses cleanly and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
   await page.goto('/#intro')
@@ -273,6 +297,7 @@ test('theme wipe reverses cleanly and respects reduced motion', async ({ page })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await toggle.click()
   await expect(wipe).toHaveCount(0)
+  await expect(page.locator('#ink-mask')).toHaveCount(0)
   await expect(page.locator('.night')).toHaveCSS('opacity', '1')
 })
 
