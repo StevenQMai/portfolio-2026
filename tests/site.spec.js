@@ -17,7 +17,7 @@ test('all static entries are present, including the original files', async ({ re
   for (const path of paths) {
     const local = await readFile('dist' + path + '/index.html', 'utf8')
     expect(local).toContain('<section id="' + (path.slice(1) || 'intro') + '"')
-    if (path === '/pics') expect(local).toContain('<title>Pics · Steven Mai</title>')
+    if (path === '/pics') expect(local).toContain('<title>Room · Steven Mai</title>')
     const response = await request.get(path)
     expect(response.ok()).toBeTruthy()
   }

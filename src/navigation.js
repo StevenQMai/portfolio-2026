@@ -69,8 +69,8 @@ function showPage(push = false, initial = false) {
   closeMore()
   const secondary = extras.contains(link || null)
   more.classList.toggle('selected', secondary)
-  more.textContent = secondary ? current : 'more'
-  more.setAttribute('aria-label', secondary ? current + ', more pages' : 'More')
+  more.textContent = secondary ? link.textContent : 'more'
+  more.setAttribute('aria-label', secondary ? link.textContent + ', more pages' : 'More')
   if (!initial) seatCat(true)
   if (push) scrollTo(0, 0)
   if (changingScene) cameraTransition(page, previous, outgoing)

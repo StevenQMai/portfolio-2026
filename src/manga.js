@@ -1,21 +1,25 @@
-import grandBlueCover from '../assets/art/grand-blue-19.jpg'
-import grandBluePage from '../assets/art/grand-blue-page.png'
+import steelBallRunCover from '../assets/art/steel-ball-run-22.jpg'
+import steelBallRunPage from '../assets/art/steel-ball-run-ch39.jpg'
 import slamDunkCover from '../assets/art/slam-dunk-21.jpg'
 import slamDunkPage from '../assets/art/slam-dunk-page.png'
 import lustrousCover from '../assets/art/lustrous-12.jpg'
 import lustrousPage from '../assets/art/lustrous-page.png'
+import realCover from '../assets/art/real-14.jpg'
+import realPage from '../assets/art/real-page.png'
+import berserkCover from '../assets/art/berserk-28.jpg'
+import berserkPage from '../assets/art/berserk-page.png'
 
 // Shelf order is the ranking. Fill in each blank note to replace its journal prompt.
 export const collection = [
   {
-    title: 'Grand Blue Dreaming', author: 'Kenji Inoue & Kimitake Yoshioka',
-    cover: grandBlueCover,
-    scene: 'coast', caption: 'Grand Blue Dreaming', interaction: 'Enlarge manga page',
+    title: 'Steel Ball Run', author: 'Hirohiko Araki',
+    cover: steelBallRunCover,
+    scene: 'trail', caption: 'Steel Ball Run', interaction: 'Enlarge manga page',
     page: {
-      image: grandBluePage,
-      alt: 'You shouldn’t get in the way of something… …that someone’s putting their heart into. He’s fine the way he is.'
+      image: steelBallRunPage,
+      alt: 'Steel Ball Run Chapter 39 cover. Johnny crouches beside Gyro in the pouring rain.'
     },
-    tones: ['#15446a', '#168da1', '#63e2d9', '#fff1cf'], height: 23,
+    tones: ['#232045', '#514b87', '#dab956', '#fff1cf'], height: 23,
     reflection: '', character: '', moment: '', takeaway: '', note: ''
   },
   {
@@ -42,13 +46,23 @@ export const collection = [
   },
   {
     title: 'REAL', author: 'Takehiko Inoue',
-    scene: 'city', caption: 'Between trains', interaction: 'Call the evening train',
+    cover: realCover,
+    scene: 'city', caption: 'REAL', interaction: 'Enlarge manga page',
+    page: {
+      image: realPage,
+      alt: 'A tearful spectator looks on as the crowd cheers around a wrestling ring.'
+    },
     tones: ['#262634', '#494852', '#d95442', '#f6e1b6'], height: 24,
     reflection: '', character: '', moment: '', takeaway: '', note: ''
   },
   {
     title: 'Berserk', author: 'Kentaro Miura',
-    scene: 'fire', caption: 'A little warmth', interaction: 'Stoke the campfire',
+    cover: berserkCover,
+    scene: 'fire', caption: 'Berserk', interaction: 'Enlarge manga page',
+    page: {
+      image: berserkPage,
+      alt: 'Guts, wrapped in bandages, sits in an open window beneath a crescent moon.'
+    },
     tones: ['#191624', '#382339', '#b72836', '#e2bd87'], height: 26,
     reflection: '', character: '', moment: '', takeaway: '', note: ''
   }
